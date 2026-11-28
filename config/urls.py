@@ -31,7 +31,7 @@ from apps.wallets import views as wallet_views
 
 
 def landing(request):
-    return render(request, "landing.html")
+    return render(request, "public/landing.html")
 
 def health(request):
     return JsonResponse(
@@ -77,3 +77,15 @@ urlpatterns = [
     path("me/payouts/<uuid:payout_id>/receipt/", payout_views.payout_receipt, name="payout_receipt"),
     path("verify/<uuid:tranche_id>/", schedule_views.public_verify, name="public_verify"),
 ]
+
+
+def custom_404(request, exception):
+    return render(request, "errors/404.html", status=404)
+
+
+def custom_500(request):
+    return render(request, "errors/500.html", status=500)
+
+
+handler404 = "config.urls.custom_404"
+handler500 = "config.urls.custom_500"

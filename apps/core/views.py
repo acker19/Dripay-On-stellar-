@@ -86,7 +86,7 @@ def platform_demo(request):
             error = "Choose a supported demo action."
     return render(
         request,
-        "platform/demo.html",
+        "platform/demo_tools.html",
         {
             "organizations": Organization.objects.filter(kyb_status="VERIFIED"),
             "error": error,

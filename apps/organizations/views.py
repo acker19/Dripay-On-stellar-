@@ -107,7 +107,7 @@ def org_schedules(request):
         return render(request, "errors/404.html", status=404)
     return render(
         request,
-        "org/schedules.html",
+        "org/schedule_list.html",
         {"schedules": Schedule.objects.filter(organization=org).order_by("-created_at")},
     )
 
@@ -255,7 +255,7 @@ def platform_kyb(request):
         if decision not in {"VERIFIED", "REJECTED"} or (decision == "REJECTED" and not note):
             return render(
                 request,
-                "platform/kyb.html",
+                "platform/kyb_queue.html",
                 {"organizations": Organization.objects.filter(kyb_status="SUBMITTED"), "error": "Select a valid decision and provide a rejection note."},
                 status=400,
             )
@@ -276,6 +276,6 @@ def platform_kyb(request):
         return redirect("platform_kyb")
     return render(
         request,
-        "platform/kyb.html",
+        "platform/kyb_queue.html",
         {"organizations": Organization.objects.filter(kyb_status="SUBMITTED").order_by("created_at")},
     )

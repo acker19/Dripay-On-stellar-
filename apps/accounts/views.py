@@ -10,7 +10,7 @@ from apps.organizations.models import Organization, PortalConfig
 
 @method_decorator(ratelimit(key="ip", rate="10/h", block=True), name="dispatch")
 class DripayLoginView(LoginView):
-    template_name = "auth/login.html"
+    template_name = "public/login.html"
 
 class DripayLogoutView(LogoutView):
     template_name = "registration/logged_out.html"
@@ -32,4 +32,4 @@ def signup_org(request):
             return redirect("/org/")
     else:
         form = SignupOrgForm()
-    return render(request, "auth/signup_org.html", {"form": form})
+    return render(request, "public/signup_org.html", {"form": form})

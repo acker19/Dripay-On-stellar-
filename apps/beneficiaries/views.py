@@ -88,7 +88,7 @@ def apply(request,slug):
                 )
                 login(request, user)
             return redirect("me_dashboard")
-    return render(request, "apply.html", {"org": org, "portal_config": portal_config, "form": form})
+    return render(request, "public/apply.html", {"org": org, "portal_config": portal_config, "form": form})
 
 @login_required
 def dashboard(request):

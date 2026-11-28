@@ -98,7 +98,7 @@ def new_schedule(request):
         if not success:
             request.session["schedule_error"] = error
         return redirect("schedule_detail",schedule_id=schedule.id)
-    return render(request, "org/schedule_new.html", {"form": form})
+    return render(request, "org/schedule_wizard.html", {"form": form})
 
 @login_required
 def schedule_detail(request, schedule_id):
@@ -147,4 +147,4 @@ def schedule_detail(request, schedule_id):
 
 def public_verify(request,tranche_id):
     tranche=get_object_or_404(Tranche,id=tranche_id)
-    return render(request,"verify.html",{"tranche":tranche})
+    return render(request,"public/verify_tranche.html",{"tranche":tranche})
