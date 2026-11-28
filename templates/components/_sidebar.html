@@ -1,0 +1,76 @@
+{# Sidebar content shared by desktop and mobile. Links switch by user.role. `match` is a substring of request.resolver_match.url_name. #}
+<div class="flex h-full flex-col">
+  <a href="{% if user.role == 'ORG_ADMIN' %}{% url 'org_home' %}{% elif user.role == 'BENEFICIARY' %}{% url 'me_dashboard' %}{% else %}{% url 'platform_kyb'%}{% endif %}" class="flex items-center gap-2.5 px-5 py-5" aria-label="Dripay home">
+    <span class="flex h-9 w-9 items-center justify-center rounded-xl border border-accent/40 bg-accent/10 text-accent"><i data-lucide="droplet" class="h-5 w-5" aria-hidden="true"></i></span>
+    <span class="font-display text-xl font-bold">Dripay</span>
+  </a>
+
+  <nav class="flex-1 space-y-6 overflow-y-auto px-3 pb-4" aria-label="Main">
+    {% if user.role == 'ORG_ADMIN' %}
+      <div>
+        <p class="eyebrow px-3 pb-2">General</p>
+        <ul class="space-y-1">
+          {% include "components/_nav_link.html" with href_name="org_home" match="org_dashboard" icon="layout-dashboard" label="Dashboard" %}
+          {% include "components/_nav_link.html" with href_name="applications" match="application" icon="inbox" label="Applications" %}
+          {% include "components/_nav_link.html" with href_name="org_beneficiaries" match="beneficiar" icon="users" label="Beneficiaries" %}
+          {% include "components/_nav_link.html" with href_name="org_portal" match="portal" icon="graduation-cap" label="Student Portal" %}
+        </ul>
+      </div>
+      <div>
+        <p class="eyebrow px-3 pb-2">Money</p>
+        <ul class="space-y-1">
+          {% include "components/_nav_link.html" with href_name="org_vault" match="vault" icon="vault" label="Vault" %}
+          {% include "components/_nav_link.html" with href_name="org_schedules" match="schedule" icon="calendar-clock" label="Schedules" %}
+          {% include "components/_nav_link.html" with href_name="org_ledger" match="ledger" icon="book-open" label="Ledger" %}
+        </ul>
+      </div>
+      <div>
+        <p class="eyebrow px-3 pb-2">System</p>
+        <ul class="space-y-1">
+          {% include "components/_nav_link.html" with href_name="org_kyb" match="org_kyb" icon="badge-check" label="KYB" %}
+        </ul>
+      </div>
+    {% elif user.role == 'BENEFICIARY' %}
+      <div>
+        <p class="eyebrow px-3 pb-2">General</p>
+        <ul class="space-y-1">
+          {% include "components/_nav_link.html" with href_name="me_dashboard" match="ben_dashboard" icon="layout-dashboard" label="Dashboard" %}
+          <li><a href="#" data-todo="ben_notifications" class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted transition hover:bg-raised hover:text-ink"><i data-lucide="bell" class="h-4 w-4 shrink-0" aria-hidden="true"></i><span>Notifications</span></a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="eyebrow px-3 pb-2">Money</p>
+        <ul class="space-y-1">
+          {% include "components/_nav_link.html" with href_name="claim" match="claim" icon="landmark" label="Claim to Bank" %}
+          {% include "components/_nav_link.html" with href_name="bank_accounts" match="bank" icon="credit-card" label="Bank Accounts" %}
+          {% include "components/_nav_link.html" with href_name="payout_history" match="payouts" icon="receipt" label="Payouts" %}
+        </ul>
+      </div>
+    {% else %}
+      <div>
+        <p class="eyebrow px-3 pb-2">General</p>
+        <ul class="space-y-1">
+          {% include "components/_nav_link.html" with href_name="platform_kyb" match="kyb_queue" icon="shield-check" label="KYB Queue" %}
+          {% include "components/_nav_link.html" with href_name="platform_organizations" match="admin_orgs" icon="building-2" label="Organisations" %}
+        </ul>
+      </div>
+      <div>
+        <p class="eyebrow px-3 pb-2">System</p>
+        <ul class="space-y-1">
+          {% include "components/_nav_link.html" with href_name="platform_demo" match="demo_tools" icon="flask-conical" label="Demo Tools" %}
+          {% include "components/_nav_link.html" with href_name="platform_health" match="health" icon="activity" label="Health" %}
+        </ul>
+      </div>
+    {% endif %}
+  </nav>
+
+  <div class="border-t border-line/60 p-3">
+    <div class="flex items-center gap-3 rounded-2xl bg-raised/60 p-3">
+      <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15 font-display text-sm font-bold text-accent" aria-hidden="true">{{ user.initials }}</span>
+      <div class="min-w-0">
+        <p class="truncate text-sm font-semibold">{{ user.full_name }}</p>
+        <p class="truncate text-xs text-muted">{{ user.email }}</p>
+      </div>
+    </div>
+  </div>
+</div>

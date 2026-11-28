@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{# BACKEND: context processor must supply `user` (full_name, email, initials, role), `request` (for resolver_match), `unread_count`, `demo_mode`. #}
+{% block body %}
+<div x-data="{ nav: false }" @keydown.escape.window="nav = false" class="flex flex-1">
+
+  {# Desktop sidebar #}
+  <aside class="sticky top-0 hidden h-screen w-64 shrink-0 self-start border-r border-line/60 bg-card/60 md:flex md:flex-col" aria-label="Sidebar">
+    {% include "components/_sidebar.html" %}
+  </aside>
+
+  {# Mobile sidebar (not used for beneficiaries, who get a bottom tab bar) #}
+  {% if user.role != 'BENEFICIARY' %}
+  <div x-cloak x-show="nav" class="fixed inset-0 z-[70] md:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" x-show="nav" x-transition.opacity @click="nav = false"></div>
+    <aside x-show="nav" x-transition:enter="transition duration-200 ease-out" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transition duration-150 ease-in" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full" class="relative flex h-full w-72 max-w-[85vw] flex-col border-r border-line bg-card">
+      <button type="button" class="icon-btn absolute right-3 top-4" @click="nav = false" aria-label="Close navigation"><i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i></button>
+      {% include "components/_sidebar.html" %}
+    </aside>
+  </div>
+  {% endif %}
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    {# Top bar #}
+    <header class="sticky top-0 z-40 flex items-center gap-3 border-b border-line/60 bg-bg/80 px-4 py-3 backdrop-blur-xl sm:px-8"
+            @keydown.window="if (($event.metaKey || $event.ctrlKey) && $event.key === 'k') { $event.preventDefault(); $refs.q.focus() }">
+      {% if user.role != 'BENEFICIARY' %}
+      <button type="button" class="icon-btn -ml-2 md:hidden" @click="nav = true" aria-label="Open navigation"><i data-lucide="menu" class="h-5 w-5" aria-hidden="true"></i></button>
+      {% else %}
+      <a href="{% url 'me_dashboard' %}" class="flex items-center gap-2 md:hidden" aria-label="Dripay home"><span class="flex h-8 w-8 items-center justify-center rounded-lg border border-accent/40 bg-accent/10 text-accent"><i data-lucide="droplet" class="h-4 w-4" aria-hidden="true"></i></span></a>
+      {% endif %}
+
+      <div class="min-w-0 flex-1">
+        <nav aria-label="Breadcrumb" class="truncate text-xs text-muted">
+          <span>Dripay</span><span class="mx-1.5" aria-hidden="true">/</span><span class="text-ink">{% block breadcrumb %}Dashboard{% endblock %}</span>
+        </nav>
+        <p class="truncate font-display text-sm font-semibold sm:text-base">Welcome back, {{ user.full_name }}</p>
+      </div>
+
+      <form href="#" data-todo="search" method="get" role="search" class="hidden lg:block">
+        <label class="field flex w-72 items-center gap-2 !py-2">
+          <i data-lucide="search" class="h-4 w-4 shrink-0 text-muted" aria-hidden="true"></i>
+          <span class="sr-only">Search</span>
+          <input x-ref="q" type="search" name="q" class="field-input !mt-0 text-sm" placeholder="Search schedules, people, hashes">
+          <kbd class="rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted">⌘K</kbd>
+        </label>
+      </form>
+
+      <a href="#" data-todo="search" class="icon-btn lg:hidden" aria-label="Search"><i data-lucide="search" class="h-5 w-5" aria-hidden="true"></i></a>
+
+      {# BACKEND: notifications URL by role; unread_count from context processor #}
+      <a href="#" data-todo="notifications" class="icon-btn relative" aria-label="Notifications{% if unread_count %}, {{ unread_count }} unread{% endif %}">
+        <i data-lucide="bell" class="h-5 w-5" aria-hidden="true"></i>
+        {% if unread_count %}<span class="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-danger ring-2 ring-bg"></span>{% endif %}
+      </a>
+
+      <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+        <button type="button" class="flex items-center gap-2 rounded-full border border-line bg-raised py-1 pl-1 pr-2.5 transition hover:border-accent/50" @click="open = !open" :aria-expanded="open" aria-haspopup="menu" aria-label="Account menu">
+          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-accent/15 font-display text-xs font-bold text-accent">{{ user.initials }}</span>
+          <i data-lucide="chevron-down" class="h-4 w-4 text-muted" aria-hidden="true"></i>
+        </button>
+        <div x-cloak x-show="open" x-transition.origin.top.right class="card absolute right-0 top-12 z-50 w-64 p-2 shadow-2xl shadow-black/50" role="menu">
+          <div class="px-3 py-2">
+            <p class="truncate text-sm font-semibold">{{ user.full_name }}</p>
+            <p class="truncate text-xs text-muted">{{ user.email }}</p>
+            <span class="mt-2 inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-[11px] font-medium text-accent">
+              <i data-lucide="shield-check" class="h-3 w-3" aria-hidden="true"></i>
+              {% if user.role == 'ORG_ADMIN' %}Organisation admin{% elif user.role == 'BENEFICIARY' %}Beneficiary{% else %}Platform admin{% endif %}
+            </span>
+          </div>
+          <div class="my-1 border-t border-line/60"></div>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" role="menuitem" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink transition hover:bg-raised"><i data-lucide="log-out" class="h-4 w-4 text-muted" aria-hidden="true"></i>Log out</button>
+          </form>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="flex-1 px-4 pb-28 pt-6 sm:px-8 md:pb-10">
+      <div class="mx-auto w-full max-w-7xl animate-fade-up">
+        {% block page_header %}{% endblock %}
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+</div>
+
+{# Beneficiary bottom tab bar (mobile) #}
+{% if user.role == 'BENEFICIARY' %}
+<nav class="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-card/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" aria-label="Primary">
+  <ul class="grid grid-cols-5">
+    {% include "components/_tab_link.html" with href_name="me_dashboard" match="ben_dashboard" icon="layout-dashboard" label="Home" %}
+    {% include "components/_tab_link.html" with href_name="claim" match="claim" icon="landmark" label="Claim" %}
+    {% include "components/_tab_link.html" with href_name="bank_accounts" match="bank" icon="credit-card" label="Banks" %}
+    {% include "components/_tab_link.html" with href_name="payout_history" match="payouts" icon="receipt" label="Payouts" %}
+    <li><a href="#" data-todo="ben_notifications" class="relative flex flex-col items-center gap-1 px-1 py-2.5 text-[11px] font-medium transition text-muted hover:text-ink"><span class="relative"><i data-lucide="bell" class="h-5 w-5" aria-hidden="true"></i>{% if unread_count %}<span class="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-danger ring-2 ring-card"><span class="sr-only">{{ unread_count }} unread</span></span>{% endif %}</span>Alerts</a></li>
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,46 +1,205 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="h-full">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>{% block title %}Dripay{% endblock %}</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1220">
+  <meta name="description" content="Dripay locks stablecoin on Stellar and releases it on schedule to students who cash out to a Nigerian bank.">
+  <title>{% block title %}Dripay{% endblock %} · Dripay</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232EC4F1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bg: 'rgb(var(--c-bg) / <alpha-value>)',
+            card: 'rgb(var(--c-card) / <alpha-value>)',
+            raised: 'rgb(var(--c-raised) / <alpha-value>)',
+            line: 'rgb(var(--c-line) / <alpha-value>)',
+            ink: 'rgb(var(--c-ink) / <alpha-value>)',
+            muted: 'rgb(var(--c-muted) / <alpha-value>)',
+            accent: { DEFAULT: 'rgb(var(--c-accent) / <alpha-value>)', hover: 'rgb(var(--c-accent-hover) / <alpha-value>)', ink: 'rgb(var(--c-bg) / <alpha-value>)' },
+            success: 'rgb(var(--c-success) / <alpha-value>)',
+            locked: 'rgb(var(--c-locked) / <alpha-value>)',
+            converting: 'rgb(var(--c-converting) / <alpha-value>)',
+            paid: 'rgb(var(--c-paid) / <alpha-value>)',
+            danger: 'rgb(var(--c-danger) / <alpha-value>)'
+          },
+          fontFamily: {
+            display: ['"Space Grotesk"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          },
+          borderRadius: { card: '16px' },
+          keyframes: {
+            'fade-up': { '0%': { opacity: 0, transform: 'translateY(8px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
+            'soft-pulse': { '0%,100%': { opacity: 1 }, '50%': { opacity: .55 } }
+          },
+          animation: { 'fade-up': 'fade-up .35s ease-out both', 'soft-pulse': 'soft-pulse 2s ease-in-out infinite' }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
   <style>
-    :root{color-scheme:dark;--bg:#070b12;--card:#0d1420;--raised:#121d2b;--border:#1d2b3a;--text:#edf5f5;--muted:#81909e;--accent:#74f0d1;--accent2:#35c9ab;--success:#74f0d1;--warning:#e8bc70;--error:#ff7f87}
-    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px "DM Sans",sans-serif;line-height:1.55;min-height:100vh}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(rgba(120,160,180,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,180,.08) 1px,transparent 1px);background-size:64px 64px;mask-image:linear-gradient(to bottom,black,transparent 85%);z-index:-1}
-    .banner{background:#0d171c;border-bottom:1px solid #20372f;padding:7px 16px;text-align:center;color:#a6c8bd;font-size:12px;letter-spacing:.025em}.banner .pill{margin-left:7px}.wrap{max-width:1160px;margin:auto;padding:36px 28px}.card{background:linear-gradient(145deg,rgba(17,27,40,.96),rgba(10,17,27,.98));border:1px solid var(--border);border-radius:18px;padding:24px;box-shadow:0 12px 40px rgba(0,0,0,.14)}.grid{display:grid;gap:18px}.grid-2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}a{color:var(--accent);text-decoration:none;transition:color .18s ease}a:hover{color:#b4ffed}.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;border:1px solid var(--accent);border-radius:9px;background:var(--accent);color:#07110f;padding:12px 18px;font:700 14px "DM Sans",sans-serif;cursor:pointer;transition:transform .18s ease,background .18s ease;box-shadow:0 0 24px rgba(116,240,209,.12)}.btn:hover{transform:translateY(-1px);background:#a0ffe6;color:#07110f}.btn.secondary{background:rgba(255,255,255,.025);color:var(--text);border-color:#33414c;box-shadow:none}.btn.secondary:hover{border-color:#638077;background:#111d24}.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid #293943;border-radius:999px;background:#111c24;color:#c1d6d1;font-size:11px;letter-spacing:.04em}.pill:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}input,select,textarea{width:100%;background:#0a111a;border:1px solid #293746;border-radius:9px;color:var(--text);padding:11px 12px;margin:.4rem 0 1rem;font:inherit}input:focus,select:focus,textarea:focus{outline:1px solid var(--accent);border-color:var(--accent)}label{color:#b5c3c9;font-size:13px}.locked{color:var(--warning)}.ready{color:var(--success)}.mono{font-family:"DM Mono",monospace}.muted{color:var(--muted)}header{position:sticky;top:0;z-index:10;background:rgba(7,11,18,.84);backdrop-filter:blur(16px);border-bottom:1px solid rgba(115,145,160,.13)}nav{display:flex;gap:26px;align-items:center;width:100%;padding:15px 32px;margin:0;justify-content:flex-start}nav>a:not(:first-child){color:#9baab3;font-size:13px}nav>a:not(:first-child):hover{color:var(--accent)}nav .nav-links{display:flex;align-items:center;gap:26px;margin-left:32px}nav .nav-actions{display:flex;align-items:center;gap:14px;margin-left:auto}nav .nav-actions>a:not(.nav-cta){color:#c3d0d1;font-size:13px}.nav-cta{padding:9px 14px;border:1px solid var(--accent);border-radius:8px;background:rgba(116,240,209,.08);color:var(--accent);font-size:12px;font-weight:700}.nav-cta:hover{background:rgba(116,240,209,.16);color:#b4ffed}h1,h2,h3{font-family:"Space Grotesk",sans-serif;letter-spacing:-.035em}h1{line-height:1.1}h2{font-size:24px}footer{color:var(--muted);font-size:12px;border-top:1px solid var(--border)}
-    .brand{display:flex;align-items:center;gap:10px;color:#effbf7;font:700 19px "Space Grotesk",sans-serif;letter-spacing:-.05em}.brand:hover{color:#effbf7}.brand-mark{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--accent);color:#07110f;font:700 19px "Space Grotesk",sans-serif;box-shadow:0 0 22px rgba(116,240,209,.2)}.brand-dot{color:var(--accent)}.nav-auth{margin-left:auto;border:1px solid #2a3943;border-radius:8px;padding:7px 12px;color:#d4dfdf!important}
-    @media(max-width:640px){.wrap{padding:24px 16px}nav{gap:12px;padding:12px 16px;flex-wrap:wrap}nav .nav-links{gap:12px;margin-left:8px}nav .nav-actions{gap:8px}.nav-cta{padding:8px 10px}.card{padding:19px}}
+    :root {
+      --c-bg: 11 18 32; --c-card: 18 27 46; --c-raised: 27 39 64; --c-line: 42 58 88;
+      --c-ink: 232 238 248; --c-muted: 147 164 192;
+      --c-accent: 46 196 241; --c-accent-hover: 111 221 249;
+      --c-success: 34 197 94; --c-locked: 245 165 36; --c-converting: 46 196 241;
+      --c-paid: 139 123 255; --c-danger: 240 86 106;
+    }
+    html { color-scheme: dark; }
+    body { background: rgb(var(--c-bg)); color: rgb(var(--c-ink)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 16px; -webkit-font-smoothing: antialiased; }
+    h1, h2, h3, .font-display { font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif; letter-spacing: -.01em; }
+    :focus-visible { outline: 2px solid rgb(var(--c-accent)); outline-offset: 2px; }
+    ::selection { background: rgb(var(--c-accent) / .3); }
+    [x-cloak] { display: none !important; }
+    .sr-only-focusable:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+    /* Surfaces */
+    .card { background: rgb(var(--c-card)); border: 1px solid rgb(var(--c-line) / .7); border-radius: 16px; }
+    .glass { position: relative; overflow: hidden; border-radius: 20px; border: 1px solid rgb(255 255 255 / .1); background: rgb(255 255 255 / .05); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 24px 60px -24px rgb(0 0 0 / .7), inset 0 1px 0 rgb(255 255 255 / .06); }
+    .glass::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(420px circle at 0% 0%, rgb(var(--c-accent) / .16), transparent 60%); }
+    .glass::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / .045) 46%, transparent 54%); }
+    .glass > * { position: relative; z-index: 1; }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 9999px; padding: .625rem 1.25rem; font-size: .875rem; font-weight: 600; line-height: 1.25rem; border: 1px solid transparent; transition: background-color .15s, border-color .15s, transform .15s, opacity .15s; cursor: pointer; white-space: nowrap; }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+    .btn-sm { padding: .375rem .875rem; font-size: .8125rem; }
+    .btn-primary { background: rgb(var(--c-accent)); color: rgb(var(--c-bg)); }
+    .btn-primary:hover:not(:disabled) { background: rgb(var(--c-accent-hover)); }
+    .btn-ghost { background: transparent; border-color: rgb(var(--c-line)); color: rgb(var(--c-ink)); }
+    .btn-ghost:hover:not(:disabled) { background: rgb(var(--c-raised)); }
+    .btn-success { background: rgb(var(--c-success)); color: rgb(var(--c-bg)); }
+    .btn-success:hover:not(:disabled) { background: rgb(var(--c-success) / .85); }
+    .btn-danger { background: rgb(var(--c-danger)); color: rgb(var(--c-bg)); }
+    .btn-danger:hover:not(:disabled) { background: rgb(var(--c-danger) / .85); }
+    .btn-danger-ghost { background: rgb(var(--c-danger) / .1); border-color: rgb(var(--c-danger) / .35); color: rgb(var(--c-danger)); }
+    .btn-danger-ghost:hover:not(:disabled) { background: rgb(var(--c-danger) / .18); }
+    .icon-btn { display: inline-flex; align-items: center; justify-content: center; height: 2.5rem; width: 2.5rem; border-radius: 9999px; color: rgb(var(--c-muted)); transition: background-color .15s, color .15s; }
+    .icon-btn:hover { background: rgb(var(--c-raised)); color: rgb(var(--c-ink)); }
+
+    /* Loading helpers for HTMX (button/form gets .htmx-request while in flight) */
+    .is-loading-only { display: none; }
+    .htmx-request .is-loading-only, .htmx-request.is-loading-only { display: inline-flex; }
+    .htmx-request .not-loading, .htmx-request.not-loading { display: none; }
+
+    /* Inputs: pill field with a small label above the value */
+    .field { display: block; border-radius: 9999px; border: 1px solid rgb(var(--c-line)); background: rgb(var(--c-raised)); padding: .5rem 1.25rem .55rem; transition: border-color .15s, box-shadow .15s; }
+    .field:focus-within { border-color: rgb(var(--c-accent)); box-shadow: 0 0 0 3px rgb(var(--c-accent) / .18); }
+    .field--area { border-radius: 20px; }
+    .field-label { display: block; font-size: 11px; font-weight: 500; letter-spacing: .04em; color: rgb(var(--c-muted)); }
+    .field-input { display: block; width: 100%; background: transparent; border: 0; padding: 0; margin-top: .125rem; color: rgb(var(--c-ink)); font-size: 1rem; outline: none; }
+    .field-input::placeholder { color: rgb(var(--c-muted) / .6); }
+    .field-input:focus-visible { outline: none; }
+    select.field-input { appearance: none; -webkit-appearance: none; cursor: pointer; }
+    select.field-input option { background: rgb(var(--c-card)); }
+    textarea.field-input { resize: none; }
+    .field.has-error { border-color: rgb(var(--c-danger)); }
+    input[type="datetime-local"].field-input { color-scheme: dark; }
+
+    /* Tables */
+    .tbl { width: 100%; font-size: .875rem; border-collapse: collapse; }
+    .tbl th { text-align: left; padding: .75rem 1rem; font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--c-muted)); white-space: nowrap; }
+    .tbl td { padding: .875rem 1rem; border-top: 1px solid rgb(var(--c-line) / .55); vertical-align: middle; }
+    .tbl tbody tr { transition: background-color .15s; }
+    .tbl tbody tr:hover { background: rgb(var(--c-raised) / .45); }
+    .tbl .row-link { cursor: pointer; }
+
+    /* Switch */
+    .switch { position: relative; flex: none; height: 1.5rem; width: 2.75rem; border-radius: 9999px; border: 1px solid rgb(var(--c-line)); background: rgb(var(--c-raised)); transition: background-color .2s; cursor: pointer; }
+    .switch::after { content: ""; position: absolute; top: 2px; left: 2px; height: 1.1rem; width: 1.1rem; border-radius: 9999px; background: rgb(var(--c-muted)); transition: transform .2s, background-color .2s; }
+    .switch[aria-checked="true"] { background: rgb(var(--c-accent) / .9); border-color: rgb(var(--c-accent)); }
+    .switch[aria-checked="true"]::after { transform: translateX(1.2rem); background: rgb(var(--c-bg)); }
+    .switch:disabled { opacity: .6; cursor: not-allowed; }
+
+    /* Status pills: always colour + icon + label */
+    .pill { display: inline-flex; align-items: center; gap: .375rem; border-radius: 9999px; border: 1px solid; padding: .125rem .625rem; font-size: 12px; font-weight: 500; line-height: 1.25rem; white-space: nowrap; }
+    .pill-muted { color: rgb(var(--c-muted)); background: rgb(var(--c-muted) / .1); border-color: rgb(var(--c-muted) / .3); }
+    .pill-locked { color: rgb(var(--c-locked)); background: rgb(var(--c-locked) / .1); border-color: rgb(var(--c-locked) / .3); }
+    .pill-converting { color: rgb(var(--c-converting)); background: rgb(var(--c-converting) / .1); border-color: rgb(var(--c-converting) / .3); }
+    .pill-success { color: rgb(var(--c-success)); background: rgb(var(--c-success) / .1); border-color: rgb(var(--c-success) / .3); }
+    .pill-paid { color: rgb(var(--c-paid)); background: rgb(var(--c-paid) / .12); border-color: rgb(var(--c-paid) / .35); }
+    .pill-danger { color: rgb(var(--c-danger)); background: rgb(var(--c-danger) / .1); border-color: rgb(var(--c-danger) / .3); }
+
+    .progress { height: .5rem; border-radius: 9999px; background: rgb(var(--c-raised)); overflow: hidden; }
+    .progress > span { display: block; height: 100%; border-radius: 9999px; background: rgb(var(--c-accent)); transition: width .6s ease; }
+
+    .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: rgb(var(--c-muted)); }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
   </style>
+  {% block extra_head %}{% endblock %}
 </head>
-<body>
-  <div class="banner">Testnet. No real money. Naira rails simulated. <span class="pill">Simulated</span></div>
-  <header>
-    <nav>
-      <a class="brand" href="/"><span class="brand-mark">d</span><span>dripay<span class="brand-dot">.</span></span></a>
-      <div class="nav-links">
-        {% if user.is_authenticated %}
-          {% if user.role == "ORG_ADMIN" %}
-            <a href="/org/">Dashboard</a><a href="/org/vault/">Fund vault</a><a href="/org/applications/">Applications</a><a href="/org/beneficiaries/">Beneficiaries</a><a href="/org/schedules/">Schedules</a><a href="/org/ledger/">Ledger</a><a href="/org/portal/">Student portal</a><a href="/org/kyb/">Verification</a>
-          {% elif user.role == "BENEFICIARY" %}
-            <a href="/me/">Dashboard</a><a href="/me/claim/">Claim to bank</a><a href="/me/bank/">Bank accounts</a><a href="/me/payouts/">Payout history</a>
-          {% elif user.role == "PLATFORM_ADMIN" %}
-            <a href="/platform/kyb/">KYB review</a><a href="/platform/orgs/">Organisations</a><a href="/platform/demo/">Demo tools</a><a href="/platform/health/">Health</a><a href="/dev/outbox/">Outbox</a><a href="/admin/">Admin</a>
-          {% endif %}
-        {% else %}
-          <a href="/org/">For sponsors</a><a href="/me/">For students</a>
-        {% endif %}
-      </div>
-      <div class="nav-actions">
-        {% if user.is_authenticated %}
-          <form method="post" action="/logout/">{% csrf_token %}<button type="submit" class="nav-cta">Sign out ↗</button></form>
-        {% else %}
-          <a href="/login/">Sign in</a><a class="nav-cta" href="/signup/org/">Create account ↗</a>
-        {% endif %}
-      </div>
-    </nav>
-  </header>
-  {% block content %}{% endblock %}
+<body class="min-h-full antialiased {% block body_class %}{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' hx-boost="false">
+  <a href="#main" class="sr-only-focusable fixed left-3 top-3 z-[100] rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-ink">Skip to content</a>
+
+  <div class="flex min-h-screen flex-col">
+    <div role="status" class="relative z-50 flex items-center justify-center gap-2 border-b border-locked/25 bg-locked/10 px-4 py-1.5 text-center text-xs font-medium text-locked">
+      <i data-lucide="flask-conical" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></i>
+      <span>Testnet. No real money. Naira rails simulated.</span>
+    </div>
+
+    <div class="flex flex-1 flex-col">
+      {% block body %}{% endblock %}
+    </div>
+
+    {% block footer %}
+    <footer class="px-4 py-5 text-center text-xs text-muted">Custodial wallets on Stellar testnet.</footer>
+    {% endblock %}
+  </div>
+
+  {% comment %} HTMX swaps modals and drawers into this node {% endcomment %}
+  <div id="modal-root"></div>
+
+  {% include "components/_toast.html" %}
+
+  <script>
+    function renderIcons() { if (window.lucide) lucide.createIcons(); }
+    document.addEventListener('DOMContentLoaded', renderIcons);
+    document.body.addEventListener('htmx:afterSettle', renderIcons);
+    document.body.addEventListener('htmx:afterSwap', renderIcons);
+    document.addEventListener('alpine:initialized', renderIcons);
+    window.copyText = function (text, label) {
+      var done = function () { window.dispatchEvent(new CustomEvent('toast', { detail: { message: (label || 'Copied') + ' copied', type: 'success' } })); };
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, done); } else { done(); }
+    };
+    document.addEventListener('alpine:init', function () {
+      // Live countdown "12d 04:15:09" to an ISO timestamp
+      Alpine.data('countdown', function (iso) {
+        return {
+          text: '--d --:--:--',
+          init() { this.tick(); var t = setInterval(() => this.tick(), 1000); this.$cleanup && this.$cleanup(() => clearInterval(t)); },
+          tick() {
+            var diff = Math.floor((new Date(iso).getTime() - Date.now()) / 1000);
+            if (isNaN(diff)) return;
+            if (diff <= 0) { this.text = 'Unlocked'; return; }
+            var d = Math.floor(diff / 86400), h = Math.floor(diff % 86400 / 3600), m = Math.floor(diff % 3600 / 60), s = diff % 60;
+            var p = function (n) { return String(n).padStart(2, '0'); };
+            this.text = d + 'd ' + p(h) + ':' + p(m) + ':' + p(s);
+          }
+        };
+      });
+    });
+    document.body.addEventListener('htmx:responseError', function () {
+      window.dispatchEvent(new CustomEvent('toast', { detail: { message: 'Something went wrong. Please try again.', type: 'error' } }));
+    });
+  </script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

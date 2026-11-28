@@ -1,10 +1,7 @@
-{% extends "base.html" %}
+{% extends "base_app.html" %}
+{% block title %}Transaction ledger{% endblock %}
+{% block breadcrumb %}Ledger{% endblock %}
+{% block page_header %}<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p class="eyebrow">Audit trail</p><h1 class="mt-1 text-2xl font-semibold sm:text-3xl">Transaction ledger</h1><p class="mt-1 text-sm text-muted">A live record of vault activity on Stellar testnet.</p></div><a href="{% url 'org_ledger' %}?format=csv" class="btn btn-ghost btn-sm w-full sm:w-auto"><i data-lucide="download" class="h-4 w-4" aria-hidden="true"></i>Export CSV</a></div>{% endblock %}
 {% block content %}
-<main class="wrap">
-  <h1>Treasury ledger</h1>
-  <p><a class="btn secondary" href="?format=csv">Export CSV</a></p>
-  <div class="card" id="ledger-entries" hx-get="{% url 'org_ledger_fragment' %}" hx-trigger="every 10s" hx-swap="innerHTML">
-    {% include "org/_ledger_entries.html" %}
-  </div>
-</main>
+<section class="mt-2" aria-label="Ledger entries"><div class="card overflow-hidden"><div class="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 px-4 py-3"><h2 class="text-sm font-semibold">Recent transactions</h2></div><div class="overflow-x-auto"><table class="tbl min-w-[760px]"><thead><tr><th scope="col">Timestamp (WAT)</th><th scope="col">Kind</th><th scope="col">Amount</th><th scope="col">Account</th><th scope="col">Stellar</th></tr></thead><tbody id="ledger-rows" data-todo="org_ledger_fragment">{% include "fragments/ledger_rows.html" %}</tbody></table></div></div><p class="mt-2 px-1 text-xs text-muted sm:hidden">Swipe horizontally to view all transaction details.</p></section>
 {% endblock %}

@@ -2,6 +2,7 @@ from django.contrib.auth import login
 from django.contrib.auth.views import LoginView, LogoutView
 from django.db import transaction
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django_ratelimit.decorators import ratelimit
 
@@ -10,9 +11,24 @@ from apps.audit.services import write_audit
 from apps.organizations.models import Organization, PortalConfig
 
 
+def role_dashboard_url(user):
+    mapping = {
+        "ORG_ADMIN": "org_home",
+        "BENEFICIARY": "me_dashboard",
+        "PLATFORM_ADMIN": "platform_kyb",
+    }
+    return reverse(mapping.get(getattr(user, "role", None), "landing"))
+
+
 @method_decorator(ratelimit(key="ip", rate="10/h", block=True), name="dispatch")
 class DripayLoginView(LoginView):
-    template_name = "auth/login.html"
+    template_name = "public/login.html"
+
+    def get_success_url(self):
+        redirect_to = self.get_redirect_url()
+        if redirect_to:
+            return redirect_to
+        return role_dashboard_url(self.request.user)
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -54,4 +70,4 @@ def signup_org(request):
             return redirect("/org/")
     else:
         form = SignupOrgForm()
-    return render(request, "auth/signup_org.html", {"form": form})
+    return render(request, "public/signup_org.html", {"form": form})

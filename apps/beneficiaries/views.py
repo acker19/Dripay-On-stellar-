@@ -102,7 +102,7 @@ def apply(request, slug):
                 f"{profile.legal_name} submitted an application for {org.name}.",
             )
             return redirect("me_dashboard")
-    return render(request, "apply.html", {"org": org, "portal_config": portal_config, "form": form})
+    return render(request, "public/apply.html", {"org": org, "portal_config": portal_config, "form": form})
 
 
 @login_required
@@ -170,7 +170,7 @@ def dashboard(request):
 def tranche_fragment(request):
     profile = BeneficiaryProfile.objects.filter(user=request.user).first()
     context = _dashboard_context(profile)
-    return render(request, "me/_tranche_list.html", context)
+    return render(request, "fragments/tranche_list.html", context)
 
 
 @login_required
@@ -253,3 +253,29 @@ def kyb_document_download(request, kyb_id):
     if request.user.role != "PLATFORM_ADMIN" and kyb.organization.admin_id != request.user.id:
         return render(request, "errors/404.html", status=404)
     return FileResponse(kyb.document.open("rb"), content_type="application/octet-stream")
+
+
+@login_required
+def ben_tranche_detail(request, tranche_id):
+    from apps.disbursements.models import Tranche
+
+    profile = BeneficiaryProfile.objects.filter(user=request.user).first()
+    if not profile:
+        return render(request, "errors/404.html", status=404)
+    tranche = get_object_or_404(Tranche, id=tranche_id, profile=profile)
+    return render(request, "me/tranche_detail.html", {"tranche": tranche})
+
+
+@login_required
+def ben_notifications(request):
+    from apps.core.models import NotificationLog
+
+    notifications = NotificationLog.objects.filter(user=request.user).order_by("-created_at")[:50]
+    return render(request, "me/notifications.html", {"notifications": notifications})
+
+
+@login_required
+def ben_notifications_mark_all_read(request):
+    if request.method != "POST":
+        return render(request, "errors/404.html", status=404)
+    return redirect("ben_notifications")

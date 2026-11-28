@@ -1,0 +1,31 @@
+{# Beneficiary tranche card. Param: t (id, org_name, note, amount_ngn, usdt, status, unlock_iso, unlock_wat, countdown, tx_hash) #}
+<article class="card p-5">
+  <div class="flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      <p class="truncate text-sm font-medium">{{ t.note }}</p>
+      <p class="truncate text-xs text-muted">from {{ t.org_name }}</p>
+    </div>
+    {% include "components/_status_pill.html" with status=t.status %}
+  </div>
+
+  <p class="tabular mt-4 font-mono text-3xl font-semibold tracking-tight">₦{{ t.amount_ngn }}</p>
+  <p class="font-mono text-xs text-muted">{{ t.usdt }} USDT locked</p>
+
+  {% if t.status == 'LOCKED' %}
+    <div class="mt-4 flex items-center justify-between rounded-xl bg-raised/70 px-4 py-3">
+      <span class="flex items-center gap-2 text-xs text-muted"><i data-lucide="timer" class="h-4 w-4 text-locked" aria-hidden="true"></i>Unlocks in</span>
+      <span class="text-sm font-semibold text-locked">{% include "components/_countdown.html" with unlock_iso=t.unlock_iso initial=t.countdown %}</span>
+    </div>
+    <p class="mt-2 text-xs text-muted">{{ t.unlock_wat }} WAT</p>
+  {% elif t.status == 'UNLOCKED_CONVERTING' %}
+    <p class="mt-4 flex items-center gap-2 text-xs text-converting"><i data-lucide="loader-2" class="h-4 w-4 animate-spin" aria-hidden="true"></i>Converting to naira. This usually takes a few seconds.</p>
+  {% elif t.status == 'READY_TO_CLAIM' %}
+    <a href="{% url 'claim'%}" class="btn btn-success mt-4 w-full">Claim to bank<i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i></a>
+  {% endif %}
+
+  {% if t.tx_hash %}
+  <div class="mt-4 flex items-center justify-between border-t border-line/60 pt-3 text-xs text-muted">
+    <span>Proof on Stellar</span>{% include "components/_tx_hash.html" with hash=t.tx_hash %}
+  </div>
+  {% endif %}
+</article>

@@ -1,2 +1,91 @@
-{% extends "base.html" %}
-{% block content %}<main class="wrap"><h1>Fund vault <span class="pill">Simulated</span></h1><p>Vault balance: <strong>{{vault_usdt}} USDT</strong></p>{% if org.treasury_wallet %}<div class="card"><h3>Treasury wallet</h3><p>Status: {{org.treasury_wallet.status}}</p>{% if org.treasury_wallet.last_error %}<p class="locked">{{org.treasury_wallet.last_error}}</p>{% endif %}{% if org.treasury_wallet.status != "TRUSTLINE_READY" and org.treasury_wallet.secret_ciphertext %}<form method="post" action="{% url 'retry_my_wallet' %}">{% csrf_token %}<button class="btn secondary">Retry wallet setup</button></form>{% endif %}</div>{% endif %}{% if error %}<p class="locked">{{error}}</p>{% endif %}<div class="grid grid-2"><div class="card"><h3>Virtual account <span class="pill">Simulated</span></h3><p class="mono">{{account_number}}</p><p class="muted">{{bank_name}}</p><form method="post">{% csrf_token %}<label>Amount (NGN)</label><input name="amount" value="1000000.00" type="number" min="0.01" step="0.01" required><button class="btn">Simulate transfer</button></form></div><div class="card"><h3>Deposit history</h3>{% for d in deposits %}<p>{{d.amount_ngn}} NGN · {{d.status}} · <span class="mono">{{d.reference}}</span></p>{% empty %}<p class="muted">No deposits.</p>{% endfor %}</div></div></main>{% endblock %}
+{% extends "base_app.html" %}
+{% load humanize %}
+{# BACKEND: context: vault (usdt, ngn_sub), virtual_account (number, bank_name, account_name), deposits[] (id, ts_wat, ngn, rate, usdt, status, tx_hash). Deposits are served by this same view; the table refreshes on the refreshDeposits event. #}
+{% block title %}Vault{% endblock %}
+{% block breadcrumb %}Vault{% endblock %}
+
+{% block page_header %}
+<div class="mb-6">
+  <h1 class="text-2xl font-bold sm:text-3xl">Vault</h1>
+  <p class="mt-1 text-sm text-muted">Transfer naira to your virtual account. We convert it to USDT and credit your vault.</p>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <section class="glass p-6 sm:p-8 lg:col-span-2" aria-labelledby="va-title">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 id="va-title" class="text-lg font-semibold">Your virtual account</h2>
+      {% include "components/_simulated_chip.html" %}
+    </div>
+
+    <dl class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="rounded-2xl border border-white/10 bg-black/20 p-5">
+        <dt class="eyebrow">Account number</dt>
+        <dd class="mt-2 flex items-center justify-between gap-3">
+          <span class="tabular font-mono text-3xl font-semibold tracking-[0.12em]">{{ account_number }}</span>
+          <button type="button" class="icon-btn border border-line" onclick="copyText('{{ account_number }}', 'Account number')" aria-label="Copy account number"><i data-lucide="copy" class="h-4 w-4" aria-hidden="true"></i></button>
+        </dd>
+      </div>
+      <div class="rounded-2xl border border-white/10 bg-black/20 p-5">
+        <dt class="eyebrow">Bank name</dt>
+        <dd class="mt-2 flex items-center justify-between gap-3">
+          <span class="text-xl font-semibold">{{ bank_name }}</span>
+          <button type="button" class="icon-btn border border-line" onclick="copyText('{{ bank_name }}', 'Bank name')" aria-label="Copy bank name"><i data-lucide="copy" class="h-4 w-4" aria-hidden="true"></i></button>
+        </dd>
+      </div>
+    </dl>
+    <p class="mt-4 text-sm text-muted">Account name: <span class="text-ink">{{ org.name }}</span>. Transfers arrive in the vault as USDT once confirmed.</p>
+
+    <div class="mt-6 flex flex-col gap-3 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-sm text-muted">No real bank is connected. Use the demo button to see a deposit flow end to end.</p>
+      <form method="post" action="{% url 'org_vault' %}" class="flex items-center gap-2 shrink-0">
+        {% csrf_token %}
+        <input type="number" name="amount" value="1000000.00" min="0.01" step="0.01" required class="field-input w-36 rounded-full border border-line bg-raised px-3 py-2 text-sm font-mono" aria-label="Amount (NGN)">
+        <button type="submit" class="btn btn-primary shrink-0">
+          <i data-lucide="banknote" class="h-4 w-4" aria-hidden="true"></i>Simulate transfer
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <aside class="space-y-6">
+    {% include "components/_stat_card.html" with icon="vault" label="Vault balance" value=vault_usdt|floatformat:2|intcomma unit="USDT" sub="" %}
+    <section class="card p-5" aria-labelledby="how-title">
+      <h2 id="how-title" class="text-sm font-semibold">How a deposit works</h2>
+      <ol class="mt-3 space-y-3 text-sm text-muted">
+        <li class="flex gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line text-xs text-ink">1</span>You send naira to the account above.</li>
+        <li class="flex gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line text-xs text-ink">2</span>We convert at the posted rate and mint USDT.</li>
+        <li class="flex gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line text-xs text-ink">3</span>Your vault balance updates, with a receipt on Stellar.</li>
+      </ol>
+    </section>
+  </aside>
+</div>
+
+<section id="deposit-table" class="card mt-6 overflow-hidden" aria-labelledby="dep-title"
+         hx-get="{% url 'org_vault' %}" hx-trigger="refreshDeposits from:body" hx-select="#deposit-table" hx-swap="outerHTML">
+  <div class="flex items-center justify-between px-5 py-4 sm:px-6">
+    <h2 id="dep-title" class="text-lg font-semibold">Deposit history</h2>
+    <span class="text-xs text-muted">Select a row for the conversion receipt</span>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="tbl">
+      <thead><tr><th scope="col">Date (WAT)</th><th scope="col" class="text-right">₦ deposited</th><th scope="col" class="text-right">Rate</th><th scope="col" class="text-right">USDT minted</th><th scope="col">Status</th><th scope="col">Explorer</th></tr></thead>
+      <tbody>
+        {% for d in deposits %}
+        <tr class="row-link" tabindex="0" href="#" data-todo="org_deposit_receipt" hx-target="#modal-root" hx-swap="innerHTML" hx-trigger="click, keyup[key=='Enter']" aria-label="Open receipt for deposit of ₦{{ d.ngn|intcomma }}">
+          <td class="whitespace-nowrap text-muted">{{ d.ts_wat }}</td>
+          <td class="whitespace-nowrap text-right font-mono">₦{{ d.ngn|floatformat:0|intcomma }}</td>
+          <td class="whitespace-nowrap text-right font-mono text-muted">{{ d.rate|floatformat:2|intcomma }}</td>
+          <td class="whitespace-nowrap text-right font-mono font-medium">{{ d.usdt|floatformat:2|intcomma }}</td>
+          <td>{% include "components/_status_pill.html" with status=d.status %}</td>
+          <td onclick="event.stopPropagation()" onkeyup="event.stopPropagation()">{% if d.tx_hash %}{% include "components/_tx_hash.html" with hash=d.tx_hash %}{% else %}<span class="text-muted">Pending</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">{% include "components/_empty_state.html" with icon="banknote" message="No deposits yet. Send a transfer or simulate one to get started." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

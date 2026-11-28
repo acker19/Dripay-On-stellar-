@@ -1,31 +1,29 @@
-{% extends "base.html" %}
+{% extends "base_app.html" %}
+{% block breadcrumb %}My funding{% endblock %}
+{% block page_header %}
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div><p class="eyebrow">Student dashboard</p><h1 class="mt-1 text-2xl font-semibold sm:text-3xl">Your funding, at a glance</h1><p class="mt-1 text-sm text-muted">Hi {{ user.full_name }}, here’s the latest on your award.</p></div>
+  <div class="flex flex-wrap items-center gap-2">
+    {% if profile and profile.wallet %}
+    <span class="inline-flex w-fit items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs font-medium text-accent">{{ profile.wallet.status }}</span>
+    {% if profile.wallet.status != 'TRUSTLINE_READY' and profile.wallet.secret_ciphertext %}
+    <form method="post" action="{% url 'retry_my_wallet' %}">{% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">Retry wallet setup</button></form>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
 {% block content %}
-<main class="wrap">
-  <h1>My scholarship dashboard</h1>
-  {% if profile %}
-    <div class="grid grid-2">
-      <div class="card"><h3>Sponsor</h3>{{profile.organization.name}} {% if profile.organization.verified_badge %}<span class="pill">Verified</span>{% endif %}<p>Status: {{profile.status}}</p></div>
-      <div class="card"><h3>Overview</h3><p>Allocated: {{allocated_total}} USDT</p><p>Locked: {{locked_total}} USDT</p><p>Ready to claim: {{ready_total}} NGN</p><p>Paid to bank: {{paid_out_total}} NGN</p></div>
-    </div>
-    {% if profile.status == "NEEDS_REUPLOAD" %}
-      <div class="card" style="margin-top:18px"><h3>Document needs attention</h3><p>{{profile.review_note}}</p><a class="btn" href="{% url 'reupload_award_letter' %}">Replace award letter</a></div>
-    {% endif %}
-    {% if profile.wallet %}
-      <div class="card" style="margin-top:18px">
-        <h3>Stellar wallet</h3>
-        <p>Status: {{profile.wallet.status}}</p>
-        {% if profile.wallet.last_error %}<p class="locked">{{profile.wallet.last_error}}</p>{% endif %}
-        {% if profile.wallet.status != "TRUSTLINE_READY" and profile.wallet.secret_ciphertext %}
-          <form method="post" action="{% url 'retry_my_wallet' %}">{% csrf_token %}<button class="btn secondary">Retry wallet setup</button></form>
-        {% endif %}
-      </div>
-    {% endif %}
-    <div class="card" style="margin-top:24px" id="tranche-list" hx-get="/me/fragments/tranches/" hx-trigger="every 10s" hx-swap="innerHTML">
-      {% include "me/_tranche_list.html" %}
-    </div>
-    <p><a href="/me/bank/">Manage bank accounts</a> · <a href="/me/payouts/">Payout history</a> · <a href="{% url 'notifications' %}">Notifications</a></p>
-  {% else %}
-    <div class="card"><p class="muted">This account has no scholarship application yet.</p><a class="btn" href="/org/">Browse sponsor portal</a></div>
-  {% endif %}
-</main>
+<section aria-label="Funding summary" class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+  {% include "components/_stat_card.html" with icon="wallet" label="Total allocated" value=allocated_total|floatformat:2 unit="USDT" %}
+  {% include "components/_stat_card.html" with icon="lock" label="Locked" value=locked_total|floatformat:2 unit="USDT" tone="locked" %}
+  {% include "components/_stat_card.html" with icon="circle-check" label="Ready to claim" value=ready_total|floatformat:2 unit="USDT" tone="success" %}
+  {% include "components/_stat_card.html" with icon="landmark" label="Paid out" value=paid_out_total|floatformat:2 unit="USDT" tone="paid" %}
+</section>
+<section class="mt-8" aria-labelledby="tranches-heading">
+  <div class="mb-4 flex items-end justify-between gap-3"><div><p class="eyebrow">Award schedule</p><h2 id="tranches-heading" class="mt-1 font-display text-xl font-semibold">Your tranches</h2></div><a href="{% url 'tranche_fragment' %}" class="text-sm font-medium text-accent hover:underline">Refresh</a></div>
+  <div id="tranche-list" hx-get="{% url 'tranche_fragment' %}" hx-trigger="every 10s" hx-swap="outerHTML" aria-live="polite">
+    {% include "fragments/tranche_list.html" %}
+  </div>
+</section>
 {% endblock %}

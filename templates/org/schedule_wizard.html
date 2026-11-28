@@ -1,0 +1,71 @@
+{% extends "base_app.html" %}
+{% block title %}New schedule{% endblock %}
+{% block breadcrumb %}New schedule{% endblock %}
+
+{% block page_header %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-bold sm:text-3xl">New payout schedule</h1>
+    <p class="mt-1 text-sm text-muted">Lock USDT on Stellar now. It releases to students on the dates you pick.</p>
+  </div>
+  <a href="{% url 'org_schedules' %}" class="btn btn-ghost btn-sm"><i data-lucide="x" class="h-4 w-4" aria-hidden="true"></i>Cancel</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-3xl">
+  {% if error %}<div class="mb-6 rounded-2xl border border-danger/40 bg-danger/10 p-4 text-sm text-danger" role="alert">{{ error }}</div>{% endif %}
+  {% if form.errors %}<div class="mb-6 rounded-2xl border border-danger/40 bg-danger/10 p-4 text-sm text-danger" role="alert">{{ form.errors }}</div>{% endif %}
+
+  <form method="post" action="{% url 'new_schedule' %}" x-data="{ step: 1 }" class="space-y-6">
+    {% csrf_token %}
+    <input type="hidden" name="request_key" value="{{ form.request_key.value }}">
+
+    <div class="flex gap-2 text-xs font-medium">
+      <button type="button" @click="step = 1" :class="step === 1 ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm'">1. Beneficiaries</button>
+      <button type="button" @click="step = 2" :class="step === 2 ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm'">2. Amount &amp; Mode</button>
+      <button type="button" @click="step = 3" :class="step === 3 ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm'">3. Schedule</button>
+      <button type="button" @click="step = 4" :class="step === 4 ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm'">4. Confirm</button>
+    </div>
+
+    <section x-show="step === 1" class="card p-6 space-y-4">
+      <h2 class="text-lg font-semibold">Select approved beneficiaries</h2>
+      <div class="space-y-2">
+        {% for profile in form.fields.profiles.queryset %}
+        <label class="flex items-center gap-3 rounded-2xl border border-line/70 bg-raised/30 px-4 py-3 cursor-pointer">
+          <input type="checkbox" name="profiles" value="{{ profile.id }}" class="h-4 w-4 accent-[rgb(var(--c-accent))]">
+          <span class="font-medium">{{ profile.legal_name }}</span>
+          <span class="text-xs text-muted">{{ profile.user.email }}</span>
+        </label>
+        {% empty %}
+        <p class="text-sm text-muted">No approved beneficiaries with ready wallets.</p>
+        {% endfor %}
+      </div>
+      <div class="flex justify-end"><button type="button" @click="step = 2" class="btn btn-primary">Next</button></div>
+    </section>
+
+    <section x-show="step === 2" x-cloak class="card p-6 space-y-4">
+      <h2 class="text-lg font-semibold">Amount &amp; Denomination</h2>
+      <label class="field block"><span class="field-label">Mode</span><select name="mode" class="field-input">{% for v, l in form.mode.field.choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+      <label class="field block"><span class="field-label">Denomination</span><select name="denomination" class="field-input">{% for v, l in form.denomination.field.choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+      <label class="field block"><span class="field-label">Amount per tranche</span><input type="number" step="0.01" min="0.01" name="amount" class="field-input" required></label>
+      <label class="field block"><span class="field-label">Note (optional)</span><input type="text" name="note" maxlength="80" class="field-input"></label>
+      <div class="flex justify-between"><button type="button" @click="step = 1" class="btn btn-ghost">Back</button><button type="button" @click="step = 3" class="btn btn-primary">Next</button></div>
+    </section>
+
+    <section x-show="step === 3" x-cloak class="card p-6 space-y-4">
+      <h2 class="text-lg font-semibold">Release timing</h2>
+      <label class="field block"><span class="field-label">Frequency</span><select name="frequency" class="field-input">{% for v, l in form.frequency.field.choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+      <label class="field block"><span class="field-label">Cycles</span><input type="number" name="cycles" value="1" min="1" max="24" class="field-input" required></label>
+      <label class="field block"><span class="field-label">Start at</span><input type="datetime-local" name="start_at" class="field-input" required></label>
+      <div class="flex justify-between"><button type="button" @click="step = 2" class="btn btn-ghost">Back</button><button type="button" @click="step = 4" class="btn btn-primary">Review</button></div>
+    </section>
+
+    <section x-show="step === 4" x-cloak class="card p-6 space-y-4">
+      <h2 class="text-lg font-semibold">Confirm &amp; Lock</h2>
+      <p class="text-sm text-muted">Submitting will create the schedule and lock funds on Stellar testnet.</p>
+      <div class="flex justify-between"><button type="button" @click="step = 3" class="btn btn-ghost">Back</button><button type="submit" class="btn btn-primary">Confirm &amp; Lock</button></div>
+    </section>
+  </form>
+</div>
+{% endblock %}
