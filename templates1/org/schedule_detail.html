@@ -13,31 +13,30 @@
         <h1 class="text-2xl font-bold sm:text-3xl">{{ schedule.note|default:"Untitled schedule" }}</h1>
         {% include "components/_status_pill.html" with status=schedule.status %}
       </div>
-      <p class="mt-1 text-sm text-muted">{{ schedule.mode_label }} · {{ schedule.beneficiary_count }} {{ schedule.beneficiary_count|pluralize:"beneficiary,beneficiaries" }}</p>
+      <p class="mt-1 text-sm text-muted">{{ schedule.get_mode_display }} · {{ schedule.cycles }} {{ schedule.cycles|pluralize:"cycle,cycles" }}</p>
     </div>
     {% if schedule.status == 'PARTIAL' %}
-    <button type="button" class="btn btn-primary" href="#" data-todo="org_schedule_retry" hx-swap="none" hx-disabled-elt="this">
-      <span class="not-loading inline-flex items-center gap-2"><i data-lucide="refresh-cw" class="h-4 w-4" aria-hidden="true"></i>Retry failed locks</span>
-      <span class="is-loading-only items-center gap-2"><i data-lucide="loader-2" class="h-4 w-4 animate-spin" aria-hidden="true"></i>Retrying…</span>
-    </button>
+    <form method="post" action="{% url 'schedule_detail' schedule.id %}">{% csrf_token %}<input type="hidden" name="action" value="retry_locks"><button type="submit" class="btn btn-primary"><i data-lucide="refresh-cw" class="h-4 w-4" aria-hidden="true"></i>Retry failed locks</button></form>
     {% endif %}
   </div>
 </div>
 {% endblock %}
 
 {% block content %}
+{% if error %}<div class="mb-6 rounded-2xl border border-danger/40 bg-danger/10 p-4 text-sm text-danger" role="alert">{{ error }}</div>{% endif %}
+{% if notice %}<div class="mb-6 rounded-2xl border border-success/40 bg-success/10 p-4 text-sm text-success" role="status">{{ notice }}</div>{% endif %}
 {% if schedule.status == 'PARTIAL' %}
 <div class="mb-6 flex items-start gap-3 rounded-2xl border border-locked/40 bg-locked/10 p-4 text-sm" role="alert">
   <i data-lucide="triangle-alert" class="mt-0.5 h-5 w-5 shrink-0 text-locked" aria-hidden="true"></i>
-  <p><span class="font-semibold text-locked">{{ schedule.failed_count }} {{ schedule.failed_count|pluralize:"lock,locks" }} did not complete.</span> Funds for the others are safe on Stellar. Top up your vault if needed, then retry the failed locks.</p>
+  <p><span class="font-semibold text-locked">Some locks did not complete.</span> Funds for the others are safe on Stellar. Top up your vault if needed, then retry the failed locks.</p>
 </div>
 {% endif %}
 
 <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-  {% with ngn=schedule.total_ngn|floatformat:0|intcomma %}{% include "components/_stat_card.html" with icon="banknote" label="Total payout" value="₦"|add:ngn tone="accent" %}{% endwith %}
-  {% include "components/_stat_card.html" with icon="lock" label="USDT locked" value=schedule.locked_usdt|floatformat:2|intcomma unit="USDT" tone="locked" %}
-  {% include "components/_stat_card.html" with icon="circle-check" label="Released" value=schedule.released_usdt|floatformat:2|intcomma unit="USDT" tone="success" %}
-  {% include "components/_stat_card.html" with icon="timer" label="Next unlock" countdown_iso=schedule.next_unlock_iso countdown_initial=schedule.next_unlock_initial tone="paid" %}
+  {% include "components/_stat_card.html" with icon="banknote" label="Amount per tranche" value=schedule.amount_per_tranche|floatformat:2|intcomma unit=schedule.denomination tone="accent" %}
+  {% include "components/_stat_card.html" with icon="lock" label="Cycles" value=schedule.cycles tone="locked" %}
+  {% include "components/_stat_card.html" with icon="circle-check" label="Frequency" value=schedule.get_frequency_display tone="success" %}
+  {% include "components/_stat_card.html" with icon="timer" label="Start" value=schedule.start_at|date:"d M Y H:i" tone="paid" %}
 </div>
 
 <section class="card mt-6 p-5" aria-labelledby="prog-title">

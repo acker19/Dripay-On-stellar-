@@ -36,7 +36,7 @@
       <div class="flex items-start justify-between gap-3 lg:block">
         <div class="min-w-0">
           <p class="truncate font-medium">{{ s.note|default:"Untitled schedule" }}</p>
-          <p class="text-xs text-muted">Created {{ s.created_wat }}</p>
+          <p class="text-xs text-muted">Created {{ s.created_at|date:"d M Y" }}</p>
         </div>
         <span class="lg:hidden">{% include "components/_status_pill.html" with status=s.status %}</span>
       </div>

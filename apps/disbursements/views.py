@@ -30,7 +30,7 @@ def new_schedule(request):
     if org.kyb_status != "VERIFIED" or not org.treasury_wallet:
         return render(
             request,
-            "org/schedule_new.html",
+            "org/schedule_wizard.html",
             {"form": ScheduleCreateForm(organization=org), "error": "Complete organisation verification and wallet setup before creating a schedule."},
             status=400,
         )
