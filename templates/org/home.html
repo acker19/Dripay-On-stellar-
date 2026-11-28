@@ -54,7 +54,7 @@
       </div>
       <div class="flex gap-1 rounded-full border border-line bg-raised p-1" role="group" aria-label="Time range">
         <template x-for="r in ranges" :key="r">
-          <button type="button" class="rounded-full px-3.5 py-1.5 text-xs font-semibold transition" :class="range === r ? 'bg-accent text-accent-ink' : 'text-muted hover:text-ink'" :aria-pressed="range === r" @click="range = r; hover = null" x-text="r"></button>
+          <button type="button" class="rounded-full px-3.5 py-1.5 text-xs font-semibold transition" :class="range === r ? 'bg-accent-strong text-accent-ink' : 'text-muted hover:text-ink'" :aria-pressed="range === r" @click="range = r; hover = null" x-text="r"></button>
         </template>
       </div>
     </div>
@@ -62,34 +62,34 @@
     <div class="relative mt-5">
       <svg viewBox="0 0 640 260" class="block h-auto w-full touch-pan-y select-none" role="img" aria-label="Area chart of USDT locked versus released over the selected range">
         <defs>
-          <linearGradient id="gLocked" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5A524" stop-opacity=".38"/><stop offset="1" stop-color="#F5A524" stop-opacity="0"/></linearGradient>
-          <linearGradient id="gReleased" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22C55E" stop-opacity=".34"/><stop offset="1" stop-color="#22C55E" stop-opacity="0"/></linearGradient>
+          <linearGradient id="gLocked" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgb(var(--c-locked))" stop-opacity=".38"/><stop offset="1" stop-color="rgb(var(--c-locked))" stop-opacity="0"/></linearGradient>
+          <linearGradient id="gReleased" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgb(var(--c-success))" stop-opacity=".34"/><stop offset="1" stop-color="rgb(var(--c-success))" stop-opacity="0"/></linearGradient>
         </defs>
-        <g stroke="#2A3A58" stroke-opacity=".6" stroke-dasharray="3 5">
+        <g stroke="rgb(var(--c-line))" stroke-opacity=".6" stroke-dasharray="3 5">
           <line x1="48" x2="628" y1="12" y2="12"/><line x1="48" x2="628" y1="67" y2="67"/><line x1="48" x2="628" y1="122" y2="122"/><line x1="48" x2="628" y1="177" y2="177"/>
         </g>
-        <line x1="48" x2="628" y1="232" y2="232" stroke="#2A3A58"/>
-        <g fill="#93A4C0" font-size="10" font-family="JetBrains Mono, monospace" text-anchor="end">
+        <line x1="48" x2="628" y1="232" y2="232" stroke="rgb(var(--c-line))"/>
+        <g fill="rgb(var(--c-muted))" font-size="10" font-family="JetBrains Mono, monospace" text-anchor="end">
           <text x="40" y="16" x-text="tick(1)"></text><text x="40" y="71" x-text="tick(.75)"></text><text x="40" y="126" x-text="tick(.5)"></text><text x="40" y="181" x-text="tick(.25)"></text><text x="40" y="236">0</text>
         </g>
-        <g fill="#93A4C0" font-size="10" font-family="Inter, sans-serif">
+        <g fill="rgb(var(--c-muted))" font-size="10" font-family="Inter, sans-serif">
           <text x="48" y="252" text-anchor="start" x-text="label(0)"></text>
           <text x="338" y="252" text-anchor="middle" x-text="label(.5)"></text>
           <text x="628" y="252" text-anchor="end" x-text="label(1)"></text>
         </g>
         <path :d="area('locked')" fill="url(#gLocked)"/>
         <path :d="area('released')" fill="url(#gReleased)"/>
-        <path :d="line('locked')" fill="none" stroke="#F5A524" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>
-        <path :d="line('released')" fill="none" stroke="#22C55E" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>
+        <path :d="line('locked')" fill="none" stroke="rgb(var(--c-locked))" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>
+        <path :d="line('released')" fill="none" stroke="rgb(var(--c-success))" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>
         <g x-show="hover !== null" x-cloak>
-          <line :x1="x(hover)" :x2="x(hover)" y1="12" y2="232" stroke="#E8EEF8" stroke-opacity=".35" stroke-dasharray="4 4"/>
-          <circle :cx="x(hover)" :cy="y(val('locked'))" r="4.5" fill="#0B1220" stroke="#F5A524" stroke-width="2"/>
-          <circle :cx="x(hover)" :cy="y(val('released'))" r="4.5" fill="#0B1220" stroke="#22C55E" stroke-width="2"/>
+          <line :x1="x(hover)" :x2="x(hover)" y1="12" y2="232" stroke="rgb(var(--c-ink))" stroke-opacity=".35" stroke-dasharray="4 4"/>
+          <circle :cx="x(hover)" :cy="y(val('locked'))" r="4.5" fill="rgb(var(--c-bg))" stroke="rgb(var(--c-locked))" stroke-width="2"/>
+          <circle :cx="x(hover)" :cy="y(val('released'))" r="4.5" fill="rgb(var(--c-bg))" stroke="rgb(var(--c-success))" stroke-width="2"/>
         </g>
         <rect x="48" y="0" width="580" height="240" fill="transparent" @pointermove="move($event)" @pointerleave="hover = null" @pointerdown="move($event)"/>
       </svg>
 
-      <div x-cloak x-show="hover !== null" class="pointer-events-none absolute top-2 z-10 w-44 rounded-xl border border-line bg-card/95 p-3 text-xs shadow-xl shadow-black/40 backdrop-blur"
+      <div x-cloak x-show="hover !== null" class="pointer-events-none absolute top-2 z-10 w-44 rounded-xl border border-line bg-card/95 p-3 text-xs shadow-popover backdrop-blur"
            :style="'left:' + Math.min(Math.max(x(hover) / 640 * 100, 14), 86) + '%; transform: translateX(-50%)'">
         <p class="font-medium text-ink" x-text="s.labels[hover]"></p>
         <p class="mt-1.5 flex items-center justify-between"><span class="flex items-center gap-1.5 text-muted"><span class="h-2 w-2 rounded-full bg-locked"></span>Locked</span><span class="font-mono" x-text="fmt(val('locked'))"></span></p>

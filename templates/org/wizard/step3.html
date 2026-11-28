@@ -46,7 +46,7 @@
         <h3 id="tot-title" class="eyebrow">Totals</h3>
         <p class="tabular mt-3 font-mono text-3xl font-semibold">{{ review.total_usdt|floatformat:2|intcomma }} <span class="text-base text-muted">USDT</span></p>
         <p class="mt-1 text-sm text-muted">to lock, covering ₦{{ review.total_ngn|floatformat:0|intcomma }}</p>
-        <dl class="mt-5 space-y-3 border-t border-white/10 pt-4 text-sm">
+        <dl class="mt-5 space-y-3 border-t border-line/70 pt-4 text-sm">
           <div class="flex items-center justify-between gap-3"><dt class="text-muted">FX rate</dt><dd class="flex items-center gap-2"><span class="font-mono">₦{{ review.fx_rate|floatformat:2|intcomma }}</span>{% include "components/_simulated_chip.html" %}</dd></div>
           <div class="flex items-center justify-between gap-3"><dt class="text-muted">Buffer</dt><dd class="font-mono">{{ review.buffer_pct }}%</dd></div>
           <div class="flex items-center justify-between gap-3"><dt class="text-muted">Network fees</dt><dd class="text-success">Sponsored by Dripay</dd></div>
@@ -58,7 +58,7 @@
         <div class="mt-4">
           <div class="flex items-baseline justify-between text-sm"><span class="text-muted">Treasury USDT</span><span class="font-mono"><span class="{% if review.insufficient %}text-danger{% else %}text-success{% endif %}">{{ review.treasury.available|floatformat:2|intcomma }}</span> / {{ review.treasury.required|floatformat:2|intcomma }}</span></div>
           <div class="progress mt-2" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ review.treasury.pct|floatformat:0 }}" aria-label="Treasury funded">
-            <span style="width: {{ review.treasury.pct|floatformat:0 }}%; {% if review.insufficient %}background: rgb(var(--c-danger));{% else %}background: rgb(var(--c-success));{% endif %}"></span>
+            <span class="{% if review.insufficient %}bg-danger{% else %}bg-success{% endif %}" style="width: {{ review.treasury.pct|floatformat:0 }}%"></span>
           </div>
           <p class="mt-1.5 text-xs {% if review.insufficient %}text-danger{% else %}text-muted{% endif %}">{% if review.insufficient %}Short by {{ review.treasury.shortfall|floatformat:2|intcomma }} USDT{% else %}Fully covered{% endif %}</p>
         </div>

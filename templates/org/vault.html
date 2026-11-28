@@ -20,14 +20,14 @@
     </div>
 
     <dl class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <div class="rounded-2xl border border-white/10 bg-black/20 p-5">
+      <div class="rounded-2xl border border-line/70 bg-raised/50 p-5">
         <dt class="eyebrow">Account number</dt>
         <dd class="mt-2 flex items-center justify-between gap-3">
           <span class="tabular font-mono text-3xl font-semibold tracking-[0.12em]">{{ account_number }}</span>
           <button type="button" class="icon-btn border border-line" onclick="copyText('{{ account_number }}', 'Account number')" aria-label="Copy account number"><i data-lucide="copy" class="h-4 w-4" aria-hidden="true"></i></button>
         </dd>
       </div>
-      <div class="rounded-2xl border border-white/10 bg-black/20 p-5">
+      <div class="rounded-2xl border border-line/70 bg-raised/50 p-5">
         <dt class="eyebrow">Bank name</dt>
         <dd class="mt-2 flex items-center justify-between gap-3">
           <span class="text-xl font-semibold">{{ bank_name }}</span>
@@ -37,7 +37,7 @@
     </dl>
     <p class="mt-4 text-sm text-muted">Account name: <span class="text-ink">{{ org.name }}</span>. Transfers arrive in the vault as USDT once confirmed.</p>
 
-    <div class="mt-6 flex flex-col gap-3 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
+    <div class="mt-6 flex flex-col gap-3 border-t border-line/70 pt-6 sm:flex-row sm:items-center sm:justify-between">
       <p class="text-sm text-muted">No real bank is connected. Use the demo button to see a deposit flow end to end.</p>
       <form method="post" action="{% url 'org_vault' %}" class="flex items-center gap-2 shrink-0">
         {% csrf_token %}

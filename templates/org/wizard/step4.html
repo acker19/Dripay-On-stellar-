@@ -27,7 +27,7 @@
       </div>
       <span class="pill pill-locked"><i data-lucide="lock" class="h-3.5 w-3.5" aria-hidden="true"></i>Locked until each release date</span>
     </div>
-    <dl class="mt-6 grid grid-cols-1 gap-x-8 gap-y-4 border-t border-white/10 pt-6 text-sm sm:grid-cols-2">
+    <dl class="mt-6 grid grid-cols-1 gap-x-8 gap-y-4 border-t border-line/70 pt-6 text-sm sm:grid-cols-2">
       <div class="flex justify-between gap-4"><dt class="text-muted">Beneficiaries</dt><dd class="font-medium">{{ summary.count }}</dd></div>
       <div class="flex justify-between gap-4"><dt class="text-muted">Type</dt><dd class="font-medium">{{ summary.mode_label }}{% if summary.frequency_label %} · {{ summary.frequency_label }}{% endif %}</dd></div>
       <div class="flex justify-between gap-4"><dt class="text-muted">Amount each</dt><dd class="font-mono font-medium">{{ summary.amount_display }}</dd></div>
@@ -36,7 +36,7 @@
       <div class="flex justify-between gap-4"><dt class="text-muted">Payouts</dt><dd class="font-medium">{{ summary.tranche_count }}{% if summary.cycles > 1 %} ({{ summary.cycles }} cycles){% endif %}</dd></div>
       <div class="flex justify-between gap-4 sm:col-span-2"><dt class="text-muted">Note</dt><dd class="text-right font-medium">{{ summary.note|default:"None" }}</dd></div>
     </dl>
-    <p class="mt-6 flex items-start gap-2 rounded-2xl bg-black/20 px-4 py-3 text-xs text-muted"><i data-lucide="shield-check" class="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true"></i>Funds are locked on Stellar and release automatically at the unlock time. Network fees are sponsored by Dripay.</p>
+    <p class="mt-6 flex items-start gap-2 rounded-2xl bg-raised/50 px-4 py-3 text-xs text-muted"><i data-lucide="shield-check" class="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true"></i>Funds are locked on Stellar and release automatically at the unlock time. Network fees are sponsored by Dripay.</p>
   </section>
 
   <form href="#" data-todo="org_wizard_confirm" hx-target="#wizard-body" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]" class="mt-6 flex flex-wrap items-center justify-between gap-3">
