@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap">
+  <h1>Payout history</h1>
+  {% for payout in payouts %}
+    <div class="card" style="margin-bottom:14px">
+      <strong>{{payout.amount_ngn}} NGN · {{payout.status}}</strong>
+      <p>{{payout.bank_account.bank_name}} · ******{{payout.bank_account.account_number|slice:"-4:"}} · {{payout.created_at|date:"M d, Y H:i"}} WAT</p>
+      {% if payout.failure_reason %}<p class="locked">{{payout.failure_reason}}</p>{% endif %}
+      {% if payout.receipt_pdf %}<a href="/me/payouts/{{payout.id}}/receipt/">Download PDF receipt</a>{% endif %}
+    </div>
+  {% empty %}
+    <p class="muted">No payouts yet.</p>
+  {% endfor %}
+</main>
+{% endblock %}

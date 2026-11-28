@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap">
+  <h1>Organisations</h1>
+  {% for org in organizations %}
+    <div class="card" style="margin-bottom:14px"><strong>{{org.name}}</strong> · {{org.get_type_display}} · {{org.kyb_status}}<p>{{org.admin.email}}</p></div>
+  {% empty %}
+    <p class="muted">No organisations yet.</p>
+  {% endfor %}
+</main>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap">
+  <h1>My scholarship dashboard</h1>
+  {% if profile %}
+    <div class="grid grid-2">
+      <div class="card"><h3>Sponsor</h3>{{profile.organization.name}} {% if profile.organization.verified_badge %}<span class="pill">Verified</span>{% endif %}<p>Status: {{profile.status}}</p></div>
+      <div class="card"><h3>Overview</h3><p>Allocated: {{allocated_total}} USDT</p><p>Locked: {{locked_total}} USDT</p><p>Ready to claim: {{ready_total}} NGN</p><p>Paid to bank: {{paid_out_total}} NGN</p></div>
+    </div>
+    {% if profile.wallet %}
+      <div class="card" style="margin-top:18px">
+        <h3>Stellar wallet</h3>
+        <p>Status: {{profile.wallet.status}}</p>
+        {% if profile.wallet.last_error %}<p class="locked">{{profile.wallet.last_error}}</p>{% endif %}
+        {% if profile.wallet.status != "TRUSTLINE_READY" and profile.wallet.secret_ciphertext %}
+          <form method="post" action="{% url 'retry_my_wallet' %}">{% csrf_token %}<button class="btn secondary">Retry wallet setup</button></form>
+        {% endif %}
+      </div>
+    {% endif %}
+    <div class="card" style="margin-top:24px" id="tranche-list" hx-get="/me/fragments/tranches/" hx-trigger="every 10s" hx-swap="innerHTML">
+      {% include "me/_tranche_list.html" %}
+    </div>
+    <p><a href="/me/bank/">Manage bank accounts</a> · <a href="/me/payouts/">Payout history</a></p>
+  {% else %}
+    <div class="card"><p class="muted">This account has no scholarship application yet.</p><a class="btn" href="/org/">Browse sponsor portal</a></div>
+  {% endif %}
+</main>
+{% endblock %}

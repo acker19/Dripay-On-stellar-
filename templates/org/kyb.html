@@ -1,0 +1,2 @@
+{% extends "base.html" %}
+{% block content %}<main class="wrap"><h1>Organisation verification</h1><p>Current status: <strong>{{org.kyb_status}}</strong></p><div class="card"><form method="post" enctype="multipart/form-data">{% csrf_token %}{{form.as_p}}<button class="btn">Submit for review</button></form></div></main>{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap">
+  <h1>Treasury ledger</h1>
+  <p><a class="btn secondary" href="?format=csv">Export CSV</a></p>
+  <div class="card">
+    {% for entry in entries %}
+      <p>{{entry.created_at|date:"M d, Y H:i"}} WAT · {{entry.kind}} · {{entry.amount}} {{entry.currency}} · {{entry.memo}} {% if entry.tx_hash %}<span class="mono">{{entry.tx_hash}}</span>{% endif %}</p>
+    {% empty %}
+      <p class="muted">No ledger entries yet.</p>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}

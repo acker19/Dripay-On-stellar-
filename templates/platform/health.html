@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap">
+  <h1>Platform health</h1>
+  <div class="grid grid-2">
+    <div class="card"><h2>Stellar gateway</h2><p>{{gateway_status}}</p></div>
+    <div class="card"><h2>Keeper heartbeat</h2>{% if heartbeat %}<p>{{heartbeat.last_seen_at|date:"M d, Y H:i:s"}} WAT · {{heartbeat.details.status}}</p>{% else %}<p class="locked">No heartbeat recorded.</p>{% endif %}</div>
+  </div>
+  <section class="card" style="margin-top:24px"><h2>Recent Stellar transactions</h2>{% for tx in transactions %}<p>{{tx.purpose}} · {{tx.status}} · <a class="mono" href="{{tx.explorer_url}}" target="_blank" rel="noopener">{{tx.hash}}</a></p>{% empty %}<p class="muted">No transactions recorded.</p>{% endfor %}</section>
+</main>
+{% endblock %}

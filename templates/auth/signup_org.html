@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Create your Dripay account{% endblock %}
+{% block content %}
+<main class="wrap">
+  <style>
+    .signup-layout{max-width:980px;margin:18px auto;display:grid;grid-template-columns:.85fr 1.15fr;overflow:hidden;padding:0}
+    .signup-aside{padding:42px 34px;background:radial-gradient(ellipse at 10% 10%,rgba(73,194,163,.16),transparent 65%),#0b151b;border-right:1px solid var(--border)}
+    .signup-form{padding:40px}
+    .signup-aside h1{font-size:34px;margin:18px 0 12px}.signup-aside p{color:#91a19f;font-size:14px;line-height:1.75}
+    .signup-kicker{font:11px "DM Mono",monospace;text-transform:uppercase;letter-spacing:.13em;color:var(--accent)}
+    .signup-benefit{margin-top:32px;padding-top:20px;border-top:1px solid #263630;color:#a8b7b3;font-size:12px}
+    .signup-form h2{margin:0 0 7px;font-size:27px}.signup-form .intro{margin:0 0 25px;color:var(--muted);font-size:13px}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.form-grid p{margin:0}.form-grid label{display:block;margin:0 0 4px}.form-grid input,.form-grid select{margin:0 0 15px}
+    .form-grid .helptext{display:block;color:var(--muted);font-size:11px;margin:-10px 0 12px}
+    .form-errors{padding:11px 13px;background:rgba(255,127,135,.08);border:1px solid rgba(255,127,135,.25);border-radius:8px;color:#ff9da3;font-size:12px;margin-bottom:16px}
+    .signup-submit{width:100%;margin-top:5px}.signup-login{margin-top:17px;text-align:center;color:var(--muted);font-size:12px}
+    @media(max-width:720px){.signup-layout{grid-template-columns:1fr;margin:0 auto}.signup-aside{padding:25px;border-right:0;border-bottom:1px solid var(--border)}.signup-aside h1{font-size:28px;margin:10px 0}.signup-benefit{margin-top:15px;padding-top:13px}.signup-form{padding:26px 22px}}
+    @media(max-width:480px){.form-grid{grid-template-columns:1fr}}
+  </style>
+  <section class="card signup-layout">
+    <aside class="signup-aside">
+      <div class="signup-kicker">Sponsor onboarding · 01</div>
+      <h1>Build trust into every payout.</h1>
+      <p>Create a sponsor account to fund a vault, approve beneficiaries, and schedule transparent disbursements.</p>
+      <div class="signup-benefit">◇ &nbsp; Testnet demo · Simulated Naira rails · No real money</div>
+    </aside>
+    <div class="signup-form">
+      <h2>Create your account</h2>
+      <p class="intro">Start with your details and organisation information.</p>
+      {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.errors and not form.non_field_errors %}<div class="form-errors">Please check the fields marked below.</div>{% endif %}
+        <div class="form-grid">
+          {% for field in form %}
+            <p>
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<span class="helptext" style="color:var(--error)">{{ field.errors|striptags }}</span>{% endif %}
+            </p>
+          {% endfor %}
+        </div>
+        <button class="btn signup-submit" type="submit">Create sponsor account <span aria-hidden="true">↗</span></button>
+      </form>
+      <div class="signup-login">Already have an account? <a href="/login/">Sign in</a></div>
+    </div>
+  </section>
+</main>
+{% endblock %}

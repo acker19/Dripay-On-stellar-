@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap">
+  <h1>Beneficiaries</h1>
+  {% for profile in profiles %}
+    <div class="card" style="margin-bottom:14px"><strong>{{profile.legal_name}}</strong><p>{{profile.institution}} · {{profile.status}}</p><p>Wallet: {{profile.wallet.status|default:"Pending"}}</p></div>
+  {% empty %}
+    <p class="muted">No students have applied yet. <a href="/org/portal/">Share your application portal</a>.</p>
+  {% endfor %}
+</main>
+{% endblock %}

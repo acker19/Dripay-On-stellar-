@@ -1,0 +1,2 @@
+{% extends "base.html" %}
+{% block content %}<main class="wrap"><h1>Application portal</h1><p>Share <a href="/apply/{{org.slug}}/">/apply/{{org.slug}}/</a> with prospective students.</p><div class="card"><form method="post">{% csrf_token %}{{form.as_p}}<button class="btn">Save portal settings</button></form></div></main>{% endblock %}

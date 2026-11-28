@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap">
+  <p class="muted">{{org.get_type_display}} workspace</p>
+  <h1>{{org.name}}</h1>
+  <div class="grid grid-2">
+    <section class="card">
+      <h3>Organisation verification</h3>
+      <p>{{org.kyb_status}}</p>
+      <a href="/org/kyb/">Submit or check verification</a>
+    </section>
+    <section class="card">
+      <h3>Vault balance <span class="pill">Simulated</span></h3>
+      <p>{{vault_usdt}} USDT</p>
+      {% if latest_quote %}<p>Approx. {{approx_ngn}} NGN at the latest quote</p>{% endif %}
+      <a href="/org/vault/">Fund vault</a>
+    </section>
+    <section class="card">
+      <h3>Applications</h3>
+      <p>{{application_count}} applicants · {{attention_count}} attention items</p>
+      <a href="/org/applications/">Review applications</a>
+    </section>
+    <section class="card">
+      <h3>Next release</h3>
+      {% if next_release %}<p>{{next_release.profile.legal_name}} · {{next_release.usdt_locked}} USDT · {{next_release.unlock_at|date:"M d, Y H:i"}} WAT</p>{% else %}<p class="muted">No releases are scheduled yet.</p>{% endif %}
+      <a href="/org/schedules/">View schedules</a>
+    </section>
+  </div>
+  <section class="card" style="margin-top:24px">
+    <h2>Get started</h2>
+    <p>Verify the organisation, fund the vault, share the student portal, approve applicants, and create a schedule.</p>
+    <p><a href="/org/vault/">Fund vault</a> · <a href="/org/portal/">Student portal</a> · <a href="/org/schedules/new/">Create schedule</a> · <a href="/org/ledger/">Treasury ledger</a></p>
+  </section>
+  <section class="card" style="margin-top:24px">
+    <h2>Recent schedules</h2>
+    {% for schedule in schedules %}<p><a href="/org/schedules/{{schedule.id}}/">{{schedule.note|default:"Disbursement"}} · {{schedule.status}}</a></p>{% empty %}<p class="muted">No disbursement schedules yet. Fund your vault and approve applicants to create one.</p>{% endfor %}
+  </section>
+</main>
+{% endblock %}

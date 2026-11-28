@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap">
+  <h1>Claim to bank</h1>
+  <div class="card">
+    {% if form.non_field_errors %}<p class="locked">{{form.non_field_errors}}</p>{% endif %}
+    {% for t in tranches %}
+      <p>{{t.ngn_credited}} NGN · {{t.usdt_to_platform}} USDT released · {{t.status}}</p>
+    {% empty %}
+      <p class="muted">No funds are ready to claim.</p>
+    {% endfor %}
+    {% if tranches %}
+      <p><strong>Net payout: {{total}} NGN · Student fee: 0 NGN</strong></p>
+      {% if accounts %}
+        <form method="post">
+          {% csrf_token %}
+          {{form.request_key}}
+          <label for="{{form.bank_account.id_for_label}}">Verified bank account</label>
+          {{form.bank_account}}
+          {% if form.bank_account.errors %}<p class="locked">{{form.bank_account.errors}}</p>{% endif %}
+          <button class="btn">Confirm simulated payout</button>
+        </form>
+      {% else %}
+        <p class="muted">Add and verify a bank account before claiming.</p>
+        <a class="btn" href="/me/bank/">Add bank account</a>
+      {% endif %}
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

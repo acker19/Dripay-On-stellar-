@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap">
+  <h1>New disbursement schedule</h1>
+  {% if error %}<p class="locked">{{error}}</p>{% endif %}
+  <form method="post" class="card">
+    {% csrf_token %}
+    {{form.request_key}}
+    {% if form.non_field_errors %}<p class="locked">{{form.non_field_errors}}</p>{% endif %}
+    <h2>1. Select approved beneficiaries</h2>
+    {{form.profiles}}{% if form.profiles.errors %}<p class="locked">{{form.profiles.errors}}</p>{% endif %}
+    <h2>2. Amount and timing</h2>
+    <div class="grid grid-2">
+      {% for field in form %}
+        {% if field.name != "profiles" and field.name != "request_key" %}
+          <div><label for="{{field.id_for_label}}">{{field.label}}</label>{{field}}{% if field.errors %}<p class="locked">{{field.errors|striptags}}</p>{% endif %}</div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    <p class="muted">NGN-equivalent amounts include the current FX buffer. Network fees are sponsored in this demo.</p>
+    <button class="btn" type="submit">Review and create schedule</button>
+  </form>
+</main>
+{% endblock %}

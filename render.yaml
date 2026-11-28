@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: dripay-web
+    env: python
+    buildCommand: pip install django django-environ whitenoise cryptography reportlab gunicorn stellar-sdk django-ratelimit && python manage.py migrate
+    startCommand: gunicorn config.wsgi:application
+  - type: worker
+    name: dripay-worker
+    env: python
+    buildCommand: pip install django django-environ whitenoise cryptography reportlab gunicorn stellar-sdk django-ratelimit
+    startCommand: python manage.py run_keeper

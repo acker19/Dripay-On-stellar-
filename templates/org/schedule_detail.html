@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap">
+  <h1>Disbursement — {{schedule.status}}</h1>
+  {% if error %}<p class="locked">{{error}}</p>{% endif %}
+  {% if notice %}<p class="ready">{{notice}}</p>{% endif %}
+  {% if schedule.status == "PARTIAL" or schedule.status == "FAILED" %}
+    <form method="post">{% csrf_token %}<button class="btn" name="action" value="retry_locks">Retry pending locks</button></form>
+  {% endif %}
+  <div class="card" style="margin-top:24px">
+    {% for t in tranches %}
+      <article style="border-bottom:1px solid var(--border);padding:14px 0">
+        <p><strong>{{t.profile.legal_name}}</strong> · {{t.usdt_locked}} USDT · {{t.status}} · Unlock {{t.unlock_at|date:"M d, Y H:i"}} WAT</p>
+        {% if t.balance_id %}<p class="mono">{{t.balance_id}}</p>{% endif %}
+        {% for event in t.chain_events.all %}<p class="muted">Demo shortcut used. Original balance: {{event.previous_balance_id}}</p>{% endfor %}
+        {% if t.balance_id %}<a href="/verify/{{t.id}}/">Verify on Stellar</a>{% endif %}
+        {% if t.status == "LOCKED" %}
+          {% if demo_mode %}<form method="post">{% csrf_token %}<input type="hidden" name="tranche" value="{{t.id}}"><button class="btn secondary" name="action" value="release_now">Release Now <span class="pill">Demo</span></button></form>{% endif %}
+          <form method="post">{% csrf_token %}<input type="hidden" name="tranche" value="{{t.id}}"><label>Clawback reason</label><input name="reason" required><button class="btn secondary" name="action" value="clawback">Claw back</button></form>
+        {% endif %}
+      </article>
+    {% empty %}
+      <p class="muted">No tranches were created for this schedule.</p>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}

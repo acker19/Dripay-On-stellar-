@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap">
+  <h1>Notification outbox <span class="pill">Simulated</span></h1>
+  {% for notification in notifications %}
+    <div class="card" style="margin-bottom:14px"><strong>{{notification.channel}} · {{notification.user.email}}</strong><p>{{notification.subject}} · {{notification.sent_at|date:"M d, Y H:i:s"}} WAT</p><p>{{notification.body}}</p></div>
+  {% empty %}
+    <p class="muted">No notifications have been sent.</p>
+  {% endfor %}
+</main>
+{% endblock %}
