@@ -1,7 +1,7 @@
 from django.contrib.auth import login
 from django.contrib.auth.views import LoginView, LogoutView
-from django.utils.decorators import method_decorator
 from django.shortcuts import redirect, render
+from django.utils.decorators import method_decorator
 from django_ratelimit.decorators import ratelimit
 
 from apps.accounts.forms import SignupOrgForm
