@@ -40,7 +40,7 @@
     <div class="mt-6 flex flex-col gap-3 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
       <p class="text-sm text-muted">No real bank is connected. Use the demo button to see a deposit flow end to end.</p>
       {# BACKEND: creates a simulated deposit; respond with HX-Trigger: {"toast": {"message": "₦500,000 received. Minted 330.62 USDT."}, "refreshDeposits": true} #}
-      <button type="button" class="btn btn-primary shrink-0" hx-post="{% url 'org_vault_simulate' %}" hx-swap="none" hx-disabled-elt="this">
+      <button type="button" class="btn btn-primary shrink-0" href="#" data-todo="org_vault_simulate" hx-swap="none" hx-disabled-elt="this">
         <span class="not-loading inline-flex items-center gap-2"><i data-lucide="banknote" class="h-4 w-4" aria-hidden="true"></i>Simulate transfer</span>
         <span class="is-loading-only items-center gap-2"><i data-lucide="loader-2" class="h-4 w-4 animate-spin" aria-hidden="true"></i>Receiving funds…</span>
       </button>
@@ -71,7 +71,7 @@
       <thead><tr><th scope="col">Date (WAT)</th><th scope="col" class="text-right">₦ deposited</th><th scope="col" class="text-right">Rate</th><th scope="col" class="text-right">USDT minted</th><th scope="col">Status</th><th scope="col">Explorer</th></tr></thead>
       <tbody>
         {% for d in deposits %}
-        <tr class="row-link" tabindex="0" hx-get="{% url 'org_deposit_receipt' d.id %}" hx-target="#modal-root" hx-swap="innerHTML" hx-trigger="click, keyup[key=='Enter']" aria-label="Open receipt for deposit of ₦{{ d.ngn|intcomma }}">
+        <tr class="row-link" tabindex="0" href="#" data-todo="org_deposit_receipt" hx-target="#modal-root" hx-swap="innerHTML" hx-trigger="click, keyup[key=='Enter']" aria-label="Open receipt for deposit of ₦{{ d.ngn|intcomma }}">
           <td class="whitespace-nowrap text-muted">{{ d.ts_wat }}</td>
           <td class="whitespace-nowrap text-right font-mono">₦{{ d.ngn|floatformat:0|intcomma }}</td>
           <td class="whitespace-nowrap text-right font-mono text-muted">{{ d.rate|floatformat:2|intcomma }}</td>

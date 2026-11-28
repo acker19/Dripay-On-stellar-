@@ -1,7 +1,7 @@
 {% if is_partial %}{% include "org/wizard/_stepper.html" with oob=True %}{% endif %}
-{% url 'org_applications' as applications_url %}
+{% url 'applications' as applications_url %}
 {# BACKEND: beneficiaries[] (id, name, initials, email, cohort, wallet_ready, approved), cohorts[] (names), selected_csv (e.g. "3,7") #}
-<form hx-post="{% url 'org_wizard_step' 1 %}" hx-target="#wizard-body" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]"
+<form href="#" data-todo="org_wizard_step" hx-target="#wizard-body" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]"
       x-data="wizStep1('{{ selected_csv }}')" class="card animate-fade-up">
   {% csrf_token %}
   <input type="hidden" name="next_step" value="2">
@@ -64,7 +64,7 @@
   </fieldset>
 
   <div class="flex items-center justify-between gap-3 border-t border-line/70 p-5 sm:p-6">
-    <a href="{% url 'org_schedule_list' %}" class="btn btn-ghost">Cancel</a>
+    <a href="{% url 'org_schedules' %}" class="btn btn-ghost">Cancel</a>
     <button type="submit" class="btn btn-primary" :disabled="selected.length === 0">
       <span class="not-loading inline-flex items-center gap-2">Continue<i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i></span>
       <span class="is-loading-only items-center gap-2"><i data-lucide="loader-2" class="h-4 w-4 animate-spin" aria-hidden="true"></i>Saving draft…</span>

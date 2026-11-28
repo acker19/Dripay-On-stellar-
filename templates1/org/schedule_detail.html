@@ -6,7 +6,7 @@
 
 {% block page_header %}
 <div class="mb-6">
-  <a href="{% url 'org_schedule_list' %}" class="inline-flex items-center gap-1.5 text-sm text-muted transition hover:text-ink"><i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>All schedules</a>
+  <a href="{% url 'org_schedules' %}" class="inline-flex items-center gap-1.5 text-sm text-muted transition hover:text-ink"><i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>All schedules</a>
   <div class="mt-3 flex flex-wrap items-center justify-between gap-4">
     <div class="min-w-0">
       <div class="flex flex-wrap items-center gap-3">
@@ -16,7 +16,7 @@
       <p class="mt-1 text-sm text-muted">{{ schedule.mode_label }} · {{ schedule.beneficiary_count }} {{ schedule.beneficiary_count|pluralize:"beneficiary,beneficiaries" }}</p>
     </div>
     {% if schedule.status == 'PARTIAL' %}
-    <button type="button" class="btn btn-primary" hx-post="{% url 'org_schedule_retry' schedule.id %}" hx-swap="none" hx-disabled-elt="this">
+    <button type="button" class="btn btn-primary" href="#" data-todo="org_schedule_retry" hx-swap="none" hx-disabled-elt="this">
       <span class="not-loading inline-flex items-center gap-2"><i data-lucide="refresh-cw" class="h-4 w-4" aria-hidden="true"></i>Retry failed locks</span>
       <span class="is-loading-only items-center gap-2"><i data-lucide="loader-2" class="h-4 w-4 animate-spin" aria-hidden="true"></i>Retrying…</span>
     </button>

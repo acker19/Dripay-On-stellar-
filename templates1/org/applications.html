@@ -25,14 +25,14 @@
       <tbody>
         {% for a in applications %}
         <tr>
-          <td><button type="button" class="flex items-center gap-3 text-left" hx-get="{% url 'org_application_drawer' a.id %}" hx-target="#modal-root" hx-swap="innerHTML" aria-label="Review {{ a.full_name }} application"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/10 font-display text-xs font-bold text-accent">{{ a.initials }}</span><span class="min-w-0"><span class="block truncate font-medium text-ink">{{ a.full_name }}</span><span class="block truncate text-xs text-muted">{{ a.email }}</span></span></button></td>
+          <td><button type="button" class="flex items-center gap-3 text-left" href="#" data-todo="org_application_drawer" hx-target="#modal-root" hx-swap="innerHTML" aria-label="Review {{ a.full_name }} application"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/10 font-display text-xs font-bold text-accent">{{ a.initials }}</span><span class="min-w-0"><span class="block truncate font-medium text-ink">{{ a.full_name }}</span><span class="block truncate text-xs text-muted">{{ a.email }}</span></span></button></td>
           <td><span class="block max-w-52 truncate font-medium">{{ a.course }}</span><span class="block max-w-52 truncate text-xs text-muted">{{ a.institution }}</span></td>
           <td class="whitespace-nowrap text-muted">{{ a.submitted_wat }}</td>
           <td class="whitespace-nowrap text-right font-mono">₦{{ a.award_ngn|floatformat:0|intcomma }}</td>
           <td>{% include "components/_status_pill.html" with status=a.status %}</td>
           <td><div class="flex flex-col items-end gap-1.5">
-            <button type="button" class="btn btn-primary btn-sm !px-3 !py-1.5" hx-get="{% url 'org_application_drawer' a.id %}" hx-target="#modal-root" hx-swap="innerHTML"><i data-lucide="eye" class="h-3.5 w-3.5" aria-hidden="true"></i>Review</button>
-            {% if a.status == 'PENDING' %}<form hx-post="{% url 'org_application_approve' a.id %}" hx-target="closest tr" hx-swap="outerHTML">{% csrf_token %}<button class="btn btn-ghost btn-sm !px-2.5 !py-1 text-success" type="submit" aria-label="Approve {{ a.full_name }}">Approve</button></form><form hx-post="{% url 'org_application_request_changes' a.id %}" hx-target="closest tr" hx-swap="outerHTML">{% csrf_token %}<button class="btn btn-ghost btn-sm !px-2.5 !py-1 text-muted" type="submit">Request changes</button></form>{% endif %}
+            <button type="button" class="btn btn-primary btn-sm !px-3 !py-1.5" href="#" data-todo="org_application_drawer" hx-target="#modal-root" hx-swap="innerHTML"><i data-lucide="eye" class="h-3.5 w-3.5" aria-hidden="true"></i>Review</button>
+            {% if a.status == 'PENDING' %}<form href="#" data-todo="org_application_approve" hx-target="closest tr" hx-swap="outerHTML">{% csrf_token %}<button class="btn btn-ghost btn-sm !px-2.5 !py-1 text-success" type="submit" aria-label="Approve {{ a.full_name }}">Approve</button></form><form href="#" data-todo="org_application_request_changes" hx-target="closest tr" hx-swap="outerHTML">{% csrf_token %}<button class="btn btn-ghost btn-sm !px-2.5 !py-1 text-muted" type="submit">Request changes</button></form>{% endif %}
           </div></td>
         </tr>
         {% empty %}<tr><td colspan="6">{% include "components/_empty_state.html" with icon="files" message="No applications match your filters." %}</td></tr>{% endfor %}

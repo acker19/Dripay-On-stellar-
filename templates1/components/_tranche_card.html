@@ -20,7 +20,7 @@
   {% elif t.status == 'UNLOCKED_CONVERTING' %}
     <p class="mt-4 flex items-center gap-2 text-xs text-converting"><i data-lucide="loader-2" class="h-4 w-4 animate-spin" aria-hidden="true"></i>Converting to naira. This usually takes a few seconds.</p>
   {% elif t.status == 'READY_TO_CLAIM' %}
-    <a href="{% url 'ben_claim_tranche' t.id %}" class="btn btn-success mt-4 w-full">Claim to bank<i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i></a>
+    <a href="{% url 'claim'%}" class="btn btn-success mt-4 w-full">Claim to bank<i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i></a>
   {% endif %}
 
   {% if t.tx_hash %}

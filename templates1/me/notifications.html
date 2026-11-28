@@ -1,7 +1,7 @@
 {% extends "base_app.html" %}
 {% block title %}Notifications{% endblock %}
 {% block breadcrumb %}Notifications{% endblock %}
-{% block page_header %}<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p class="eyebrow">Your activity</p><h1 class="mt-1 text-2xl font-semibold sm:text-3xl">Notifications</h1><p class="mt-1 text-sm text-muted">Updates about your award and payouts.</p></div><form method="post" action="{% url 'ben_notifications_mark_all_read' %}">{% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm w-full sm:w-auto">Mark all as read</button></form></div>{% endblock %}
+{% block page_header %}<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p class="eyebrow">Your activity</p><h1 class="mt-1 text-2xl font-semibold sm:text-3xl">Notifications</h1><p class="mt-1 text-sm text-muted">Updates about your award and payouts.</p></div><form method="post" href="#" data-todo="ben_notifications_mark_all_read">{% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm w-full sm:w-auto">Mark all as read</button></form></div>{% endblock %}
 {% block content %}
 {# BACKEND: notifications must be scoped to the signed-in beneficiary; mark-read actions require CSRF and ownership checks. #}
 <div class="mx-auto max-w-3xl overflow-hidden rounded-card border border-line/70 bg-card" role="list" aria-label="Recent notifications">

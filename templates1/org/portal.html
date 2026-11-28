@@ -8,7 +8,7 @@
 {% endblock %}
 {% block content %}
 <div class="grid gap-6 xl:grid-cols-[1.2fr_.8fr]">
-  <form id="portal-form" method="post" action="{% url 'org_portal_save' %}" class="space-y-6">{% csrf_token %}
+  <form id="portal-form" method="post" action="{% url 'org_portal' %}" class="space-y-6">{% csrf_token %}
     <section class="card p-5 sm:p-6" aria-labelledby="portal-settings"><div class="flex items-start justify-between gap-4"><div><h2 id="portal-settings" class="text-lg font-semibold">Portal details</h2><p class="mt-1 text-sm text-muted">Make the application page easy to recognise.</p></div><span class="pill {% if portal.is_published %}pill-success{% else %}pill-muted{% endif %}"><i data-lucide="{% if portal.is_published %}radio{% else %}radio-tower{% endif %}" class="h-3.5 w-3.5" aria-hidden="true"></i>{% if portal.is_published %}Live{% else %}Draft{% endif %}</span></div>
       <label class="field mt-5"><span class="field-label">Portal title</span><input class="field-input" type="text" name="name" value="{{ portal.name }}" maxlength="120" required></label>
       <label class="field field--area mt-4"><span class="field-label">Welcome message</span><textarea class="field-input" name="welcome_message" rows="3" maxlength="500" placeholder="Tell students about this scholarship">{{ portal.welcome_message }}</textarea></label>

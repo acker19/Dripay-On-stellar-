@@ -71,8 +71,8 @@
   </div>
 
   <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
-    <button type="button" class="btn btn-ghost" hx-get="{% url 'org_wizard_step' 2 %}" hx-target="#wizard-body" hx-swap="innerHTML"><i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>Back</button>
-    <form hx-post="{% url 'org_wizard_step' 3 %}" hx-target="#wizard-body" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]" class="flex items-center gap-3">
+    <button type="button" class="btn btn-ghost" href="#" data-todo="org_wizard_step" hx-target="#wizard-body" hx-swap="innerHTML"><i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>Back</button>
+    <form href="#" data-todo="org_wizard_step" hx-target="#wizard-body" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]" class="flex items-center gap-3">
       {% csrf_token %}
       <input type="hidden" name="next_step" value="4">
       {% if review.insufficient %}<span id="blocked-hint" class="hidden text-sm text-danger sm:inline">Fund your vault to continue</span>{% endif %}

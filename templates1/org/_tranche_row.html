@@ -17,17 +17,17 @@
       {% if t.status == 'LOCKED' %}
       <span class="inline-flex flex-col items-end gap-1.5">
         {% if demo_mode and not t.demo_released %}
-        <button type="button" class="btn btn-ghost btn-sm" hx-post="{% url 'org_tranche_release_now' t.id %}" hx-target="#tranche-{{ t.id }}" hx-swap="outerHTML" hx-disabled-elt="this">
+        <button type="button" class="btn btn-ghost btn-sm" href="#" data-todo="org_tranche_release_now" hx-target="#tranche-{{ t.id }}" hx-swap="outerHTML" hx-disabled-elt="this">
           <span class="not-loading inline-flex items-center gap-1.5"><i data-lucide="fast-forward" class="h-3.5 w-3.5" aria-hidden="true"></i>Release Now</span>
           <span class="is-loading-only items-center gap-1.5"><i data-lucide="loader-2" class="h-3.5 w-3.5 animate-spin" aria-hidden="true"></i>Releasing…</span>
         </button>
         {% endif %}
-        <button type="button" class="btn btn-danger-ghost btn-sm {% if t.near_unlock %}opacity-60{% endif %}" hx-get="{% url 'org_clawback_modal' t.id %}" hx-target="#modal-root" hx-swap="innerHTML" {% if t.near_unlock %}title="Too close to unlock time"{% endif %}>
+        <button type="button" class="btn btn-danger-ghost btn-sm {% if t.near_unlock %}opacity-60{% endif %}" href="#" data-todo="org_clawback_modal" hx-target="#modal-root" hx-swap="innerHTML" {% if t.near_unlock %}title="Too close to unlock time"{% endif %}>
           <i data-lucide="undo-2" class="h-3.5 w-3.5" aria-hidden="true"></i>Clawback<span class="sr-only"> for {{ t.beneficiary_name }}</span>
         </button>
       </span>
       {% elif t.needs_attention %}
-      <button type="button" class="btn btn-ghost btn-sm" hx-post="{% url 'org_tranche_retry' t.id %}" hx-target="#tranche-{{ t.id }}" hx-swap="outerHTML" hx-disabled-elt="this">
+      <button type="button" class="btn btn-ghost btn-sm" href="#" data-todo="org_tranche_retry" hx-target="#tranche-{{ t.id }}" hx-swap="outerHTML" hx-disabled-elt="this">
         <span class="not-loading inline-flex items-center gap-1.5"><i data-lucide="refresh-cw" class="h-3.5 w-3.5" aria-hidden="true"></i>Retry lock</span>
         <span class="is-loading-only items-center gap-1.5"><i data-lucide="loader-2" class="h-3.5 w-3.5 animate-spin" aria-hidden="true"></i>Retrying…</span>
       </button>

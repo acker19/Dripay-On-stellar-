@@ -26,7 +26,7 @@
       {% if user.role != 'BENEFICIARY' %}
       <button type="button" class="icon-btn -ml-2 md:hidden" @click="nav = true" aria-label="Open navigation"><i data-lucide="menu" class="h-5 w-5" aria-hidden="true"></i></button>
       {% else %}
-      <a href="{% url 'ben_dashboard' %}" class="flex items-center gap-2 md:hidden" aria-label="Dripay home"><span class="flex h-8 w-8 items-center justify-center rounded-lg border border-accent/40 bg-accent/10 text-accent"><i data-lucide="droplet" class="h-4 w-4" aria-hidden="true"></i></span></a>
+      <a href="{% url 'me_dashboard' %}" class="flex items-center gap-2 md:hidden" aria-label="Dripay home"><span class="flex h-8 w-8 items-center justify-center rounded-lg border border-accent/40 bg-accent/10 text-accent"><i data-lucide="droplet" class="h-4 w-4" aria-hidden="true"></i></span></a>
       {% endif %}
 
       <div class="min-w-0 flex-1">
@@ -36,7 +36,7 @@
         <p class="truncate font-display text-sm font-semibold sm:text-base">Welcome back, {{ user.full_name }}</p>
       </div>
 
-      <form action="{% url 'search' %}" method="get" role="search" class="hidden lg:block">
+      <form href="#" data-todo="search" method="get" role="search" class="hidden lg:block">
         <label class="field flex w-72 items-center gap-2 !py-2">
           <i data-lucide="search" class="h-4 w-4 shrink-0 text-muted" aria-hidden="true"></i>
           <span class="sr-only">Search</span>
@@ -45,10 +45,10 @@
         </label>
       </form>
 
-      <a href="{% url 'search' %}" class="icon-btn lg:hidden" aria-label="Search"><i data-lucide="search" class="h-5 w-5" aria-hidden="true"></i></a>
+      <a href="#" data-todo="search" class="icon-btn lg:hidden" aria-label="Search"><i data-lucide="search" class="h-5 w-5" aria-hidden="true"></i></a>
 
       {# BACKEND: notifications URL by role; unread_count from context processor #}
-      <a href="{% if user.role == 'BENEFICIARY' %}{% url 'ben_notifications' %}{% else %}{% url 'notifications' %}{% endif %}" class="icon-btn relative" aria-label="Notifications{% if unread_count %}, {{ unread_count }} unread{% endif %}">
+      <a href="#" data-todo="notifications" class="icon-btn relative" aria-label="Notifications{% if unread_count %}, {{ unread_count }} unread{% endif %}">
         <i data-lucide="bell" class="h-5 w-5" aria-hidden="true"></i>
         {% if unread_count %}<span class="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-danger ring-2 ring-bg"></span>{% endif %}
       </a>
@@ -89,11 +89,11 @@
 {% if user.role == 'BENEFICIARY' %}
 <nav class="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-card/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" aria-label="Primary">
   <ul class="grid grid-cols-5">
-    {% include "components/_tab_link.html" with href_name="ben_dashboard" match="ben_dashboard" icon="layout-dashboard" label="Home" %}
-    {% include "components/_tab_link.html" with href_name="ben_claim" match="claim" icon="landmark" label="Claim" %}
-    {% include "components/_tab_link.html" with href_name="ben_bank_accounts" match="bank" icon="credit-card" label="Banks" %}
-    {% include "components/_tab_link.html" with href_name="ben_payouts" match="payouts" icon="receipt" label="Payouts" %}
-    {% include "components/_tab_link.html" with href_name="ben_notifications" match="notifications" icon="bell" label="Alerts" badge=unread_count %}
+    {% include "components/_tab_link.html" with href_name="me_dashboard" match="ben_dashboard" icon="layout-dashboard" label="Home" %}
+    {% include "components/_tab_link.html" with href_name="claim" match="claim" icon="landmark" label="Claim" %}
+    {% include "components/_tab_link.html" with href_name="bank_accounts" match="bank" icon="credit-card" label="Banks" %}
+    {% include "components/_tab_link.html" with href_name="payout_history" match="payouts" icon="receipt" label="Payouts" %}
+    <li><a href="#" data-todo="ben_notifications" class="relative flex flex-col items-center gap-1 px-1 py-2.5 text-[11px] font-medium transition text-muted hover:text-ink"><span class="relative"><i data-lucide="bell" class="h-5 w-5" aria-hidden="true"></i>{% if unread_count %}<span class="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-danger ring-2 ring-card"><span class="sr-only">{{ unread_count }} unread</span></span>{% endif %}</span>Alerts</a></li>
   </ul>
 </nav>
 {% endif %}

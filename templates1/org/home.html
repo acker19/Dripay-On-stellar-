@@ -10,7 +10,7 @@
     <h1 class="text-2xl font-bold sm:text-3xl">{{ org.name }}</h1>
     <p class="mt-1 text-sm text-muted">Your vault, locked funds and upcoming releases at a glance.</p>
   </div>
-  <a href="{% url 'org_schedule_new' %}" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>New schedule</a>
+  <a href="{% url 'new_schedule' %}" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>New schedule</a>
 </div>
 {% endblock %}
 
@@ -101,7 +101,7 @@
     <p class="mt-1 text-sm text-muted">Pay in naira. We mint USDT into your vault.</p>
 
     {# BACKEND: POST creates a funding quote and redirects (HX-Redirect) to the vault page with your virtual account #}
-    <form hx-post="{% url 'org_fund_vault' %}" hx-disabled-elt="find button[type=submit]" class="mt-5">
+    <form hx-post="{% url 'org_vault' %}" hx-disabled-elt="find button[type=submit]" class="mt-5">
       {% csrf_token %}
       <label class="field block !rounded-2xl !px-4 !py-3">
         <span class="field-label">From</span>
@@ -189,12 +189,12 @@
               {% if a.kind == 'SHORTFALL' %}
                 <a href="{% url 'org_vault' %}" class="btn btn-ghost btn-sm">Fund vault</a>
               {% else %}
-                <button type="button" class="btn btn-ghost btn-sm" hx-post="{% url 'org_schedule_retry' a.schedule_id %}" hx-disabled-elt="this">
+                <button type="button" class="btn btn-ghost btn-sm" href="#" data-todo="org_schedule_retry" hx-disabled-elt="this">
                   <span class="not-loading inline-flex items-center gap-1.5"><i data-lucide="refresh-cw" class="h-3.5 w-3.5" aria-hidden="true"></i>Retry lock</span>
                   <span class="is-loading-only items-center gap-1.5"><i data-lucide="loader-2" class="h-3.5 w-3.5 animate-spin" aria-hidden="true"></i>Retrying…</span>
                 </button>
               {% endif %}
-              <a href="{% url 'org_schedule_detail' a.schedule_id %}" class="btn btn-ghost btn-sm !border-transparent text-muted">View schedule</a>
+              <a href="{% url 'schedule_detail' a.schedule_id %}" class="btn btn-ghost btn-sm !border-transparent text-muted">View schedule</a>
             </div>
           </div>
         </div>

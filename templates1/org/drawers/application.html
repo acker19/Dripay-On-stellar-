@@ -18,7 +18,7 @@
 {% block drawer_footer %}
 {% if application.status == 'PENDING' %}<div class="border-t border-line/70 bg-card/90 p-5"><div class="flex flex-col gap-2">
   {# BACKEND: Review decisions require POST + CSRF and return an updated application row; request-changes should record reviewer note. #}
-  <form hx-post="{% url 'org_application_approve' application.id %}" hx-swap="none" hx-disabled-elt="find button">{% csrf_token %}<button class="btn btn-success w-full" type="submit"><i data-lucide="check" class="h-4 w-4" aria-hidden="true"></i>Approve application</button></form>
-  <form hx-post="{% url 'org_application_request_changes' application.id %}" hx-swap="none" hx-disabled-elt="find button">{% csrf_token %}<button class="btn btn-ghost w-full" type="submit">Request changes</button></form>
+  <form href="#" data-todo="org_application_approve" hx-swap="none" hx-disabled-elt="find button">{% csrf_token %}<button class="btn btn-success w-full" type="submit"><i data-lucide="check" class="h-4 w-4" aria-hidden="true"></i>Approve application</button></form>
+  <form href="#" data-todo="org_application_request_changes" hx-swap="none" hx-disabled-elt="find button">{% csrf_token %}<button class="btn btn-ghost w-full" type="submit">Request changes</button></form>
 </div></div>{% endif %}
 {% endblock %}
