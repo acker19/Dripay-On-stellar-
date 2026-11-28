@@ -13,13 +13,29 @@ from apps.payouts.models import Payout
 from apps.payouts.services import add_bank_account, create_payout
 
 
+def _ratelimit_response(request, template, context):
+    msg = "Too many attempts. Please wait a minute and try again."
+    if request.headers.get("HX-Request"):
+        return render(
+            request,
+            "fragments/bank_verification.html",
+            {"error": msg},
+            status=429,
+        )
+    context = {**context, "ratelimit_error": msg}
+    return render(request, template, context, status=429)
+
+
 @login_required
-@ratelimit(key="user_or_ip", rate="10/h", block=True)
+@ratelimit(key="user", rate="20/m", method=["POST"], block=False)
 def bank_accounts(request):
     profile = BeneficiaryProfile.objects.filter(user=request.user).first()
     if not profile:
         return render(request, "errors/404.html", status=404)
+    accounts = BankAccount.objects.filter(profile=profile).order_by("-is_default", "-created_at")
     form = BankAccountForm(request.POST or None)
+    if getattr(request, "limited", False):
+        return _ratelimit_response(request, "me/bank.html", {"form": form, "accounts": accounts})
     if request.method == "POST" and form.is_valid():
         try:
             add_bank_account(
@@ -30,13 +46,15 @@ def bank_accounts(request):
         except ValueError as exc:
             form.add_error(None, str(exc))
         else:
+            from django.contrib import messages
+
+            messages.success(request, "Bank account verified and saved.")
             return redirect("bank_accounts")
-    accounts = BankAccount.objects.filter(profile=profile).order_by("-is_default", "-created_at")
     return render(request, "me/bank.html", {"form": form, "accounts": accounts})
 
 
 @login_required
-@ratelimit(key="user_or_ip", rate="10/h", block=True)
+@ratelimit(key="user", rate="10/m", method=["POST"], block=False)
 def claim(request):
     profile = BeneficiaryProfile.objects.filter(user=request.user).first()
     if not profile:
@@ -48,6 +66,12 @@ def claim(request):
     accounts = BankAccount.objects.filter(profile=profile, verified_at__isnull=False)
     form = ClaimForm(request.POST or None, profile=profile)
     total = sum((round_money(item.ngn_credited) for item in tranches), Decimal(0))
+    if getattr(request, "limited", False):
+        return _ratelimit_response(
+            request,
+            "me/claim.html",
+            {"tranches": tranches, "accounts": accounts, "form": form, "total": total},
+        )
     if request.method == "POST" and form.is_valid():
         try:
             create_payout(
@@ -108,10 +132,13 @@ def ben_bank_account_delete(request, account_id):
 
 
 @login_required
+@ratelimit(key="user", rate="20/m", method=["POST"], block=False)
 def ben_bank_verify(request):
     profile = BeneficiaryProfile.objects.filter(user=request.user).first()
     if not profile or request.method != "POST":
         return render(request, "errors/404.html", status=404)
+    if getattr(request, "limited", False):
+        return _ratelimit_response(request, "fragments/bank_verification.html", {})
     from apps.integrations.providers import get_payout_provider
 
     bank_code = request.POST.get("bank_code", "").strip()

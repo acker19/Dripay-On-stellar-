@@ -15,9 +15,12 @@
   </section>
   <section class="card p-4 sm:p-6" aria-labelledby="add-bank-title"><div class="flex items-start gap-3"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-raised text-accent"><i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i></span><div><h2 id="add-bank-title" class="font-display text-lg font-semibold">Add a bank account</h2><p class="mt-1 text-sm text-muted">The account name must match your verified profile.</p></div></div>
     <form class="mt-5 space-y-3" method="post" action="{% url 'bank_accounts' %}">{% csrf_token %}
+      {% if ratelimit_error %}<div class="rounded-xl border border-danger/30 bg-danger/10 p-3 text-xs text-danger">{{ ratelimit_error }}</div>{% endif %}
       {% if form.non_field_errors %}<div class="rounded-xl border border-danger/30 bg-danger/10 p-3 text-xs text-danger">{{ form.non_field_errors }}</div>{% endif %}
-      <label class="field"><span class="field-label">Bank</span><select name="bank_code" class="field-input" required><option value="">Choose a bank</option><option value="044">Access Bank</option><option value="011">First Bank of Nigeria</option><option value="058">GTBank</option><option value="057">Zenith Bank</option></select></label>
+      <label class="field"><span class="field-label">Bank</span><select name="bank_code" class="field-input" required><option value="">Choose a bank</option>{% for code, name in form.bank_code.field.choices %}<option value="{{ code }}" {% if form.bank_code.value == code %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      {% for error in form.bank_code.errors %}<p class="text-xs text-danger">{{ error }}</p>{% endfor %}
       <label class="field"><span class="field-label">10-digit account number</span><input class="field-input font-mono" type="text" name="account_number" inputmode="numeric" autocomplete="off" maxlength="10" pattern="[0-9]{10}" placeholder="0123456789" required></label>
+      {% for error in form.account_number.errors %}<p class="text-xs text-danger">{{ error }}</p>{% endfor %}
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center"><button type="submit" class="btn btn-primary btn-sm w-full sm:w-auto">Verify &amp; Save</button><span class="text-xs text-muted">We only store the masked account number.</span></div>
     </form>
   </section>

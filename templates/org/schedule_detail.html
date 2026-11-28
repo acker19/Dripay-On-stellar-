@@ -16,7 +16,7 @@
       <p class="mt-1 text-sm text-muted">{{ schedule.get_mode_display }} · {{ schedule.cycles }} {{ schedule.cycles|pluralize:"cycle,cycles" }}</p>
     </div>
     {% if schedule.status == 'PARTIAL' %}
-    <form method="post" action="{% url 'schedule_detail' schedule.id %}">{% csrf_token %}<input type="hidden" name="action" value="retry_locks"><button type="submit" class="btn btn-primary"><i data-lucide="refresh-cw" class="h-4 w-4" aria-hidden="true"></i>Retry failed locks</button></form>
+    <form method="post" action="{% url 'org_schedule_retry' schedule.id %}">{% csrf_token %}<button type="submit" class="btn btn-primary"><i data-lucide="refresh-cw" class="h-4 w-4" aria-hidden="true"></i>Retry failed locks</button></form>
     {% endif %}
   </div>
 </div>

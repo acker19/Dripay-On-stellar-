@@ -32,9 +32,23 @@ from apps.wallets import views as wallet_views
 
 def landing(request):
     from apps.accounts.views import role_dashboard_url
+    from apps.organizations.models import Organization
 
     dashboard_url = role_dashboard_url(request.user) if request.user.is_authenticated else ""
-    return render(request, "public/landing.html", {"dashboard_url": dashboard_url})
+    demo_apply_slug = None
+    if settings.DEMO_MODE:
+        demo_org = (
+            Organization.objects.filter(kyb_status="VERIFIED", portalconfig__is_accepting_applications=True)
+            .order_by("created_at")
+            .first()
+        )
+        if demo_org:
+            demo_apply_slug = demo_org.slug
+    return render(
+        request,
+        "public/landing.html",
+        {"dashboard_url": dashboard_url, "demo_apply_slug": demo_apply_slug},
+    )
 
 
 def health(request):

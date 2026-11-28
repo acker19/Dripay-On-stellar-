@@ -209,7 +209,10 @@ def org_schedule_retry(request, schedule_id):
     if not org or request.method != "POST":
         return render(request, "errors/404.html", status=404)
     schedule = get_object_or_404(Schedule, id=schedule_id, organization=org)
-    success, error = retry_schedule_locks(schedule, request)
-    if not success:
-        request.session["schedule_error"] = error
+    try:
+        success, error = retry_schedule_locks(schedule, request)
+        if not success:
+            request.session["schedule_error"] = error
+    except ValueError as exc:
+        request.session["schedule_error"] = str(exc)
     return redirect("schedule_detail", schedule_id=schedule.id)

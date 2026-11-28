@@ -4,7 +4,7 @@ from decimal import Decimal
 import pytest
 from cryptography.fernet import Fernet
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client
+from django.test import Client, override_settings
 from django.utils import timezone
 
 from apps.accounts.models import User
@@ -192,3 +192,39 @@ def test_verify_tranche_renders_non_personal_fields():
     assert b"50.0000000 USDT" in resp.content
     assert b"Secret Student Name" not in resp.content
     assert b"secret_student@example.test" not in resp.content
+
+
+@pytest.mark.django_db
+@override_settings(DEMO_MODE=True, DEBUG=True)
+def test_landing_demo_apply_slug_and_links():
+    from django.core.management import call_command
+
+    call_command("seed_demo")
+    c = Client()
+    resp = c.get("/")
+    assert resp.status_code == 200
+    assert b'href="/apply/demo-scholars/"' in resp.content
+    assert b'href="/signup/org/"' in resp.content
+    assert b'href="/login/"' in resp.content
+    assert c.get("/apply/demo-scholars/").status_code == 200
+
+
+@pytest.mark.django_db
+@override_settings(DEMO_MODE=True)
+def test_landing_without_eligible_org_and_authenticated_cta():
+    c = Client()
+    resp = c.get("/")
+    assert resp.status_code == 200
+    assert b"Ask your scholarship board or sponsor" in resp.content
+    assert b"/apply/" not in resp.content
+
+    user = User.objects.create_user(
+        email="land_org@example.test",
+        password="StrongPassword123!",
+        full_name="Land Org",
+        role="ORG_ADMIN",
+    )
+    c.force_login(user)
+    auth_resp = c.get("/")
+    assert auth_resp.status_code == 200
+    assert b"Go to dashboard" in auth_resp.content

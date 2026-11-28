@@ -17,9 +17,9 @@
       {% if t.status == 'LOCKED' %}
       <span class="inline-flex flex-col items-end gap-1.5">
         {% if demo_mode %}
-        <form method="post" action="{% url 'schedule_detail' schedule.id %}">{% csrf_token %}<input type="hidden" name="action" value="release_now"><input type="hidden" name="tranche" value="{{ t.id }}"><button type="submit" class="btn btn-ghost btn-sm"><i data-lucide="fast-forward" class="h-3.5 w-3.5" aria-hidden="true"></i>Release Now</button></form>
+        <form method="post" action="{% url 'org_tranche_release_now' t.id %}">{% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm"><i data-lucide="fast-forward" class="h-3.5 w-3.5" aria-hidden="true"></i>Release Now</button></form>
         {% endif %}
-        <form method="post" action="{% url 'schedule_detail' schedule.id %}" class="flex items-center gap-1">{% csrf_token %}<input type="hidden" name="action" value="clawback"><input type="hidden" name="tranche" value="{{ t.id }}"><input type="text" name="reason" placeholder="Reason" required class="w-24 rounded border border-line bg-raised px-2 py-0.5 text-xs"><button type="submit" class="btn btn-danger-ghost btn-sm"><i data-lucide="undo-2" class="h-3.5 w-3.5" aria-hidden="true"></i>Clawback</button></form>
+        <form method="post" action="{% url 'org_clawback_confirm' t.id %}" class="flex items-center gap-1">{% csrf_token %}<input type="text" name="reason" placeholder="Reason" required class="w-24 rounded border border-line bg-raised px-2 py-0.5 text-xs"><button type="submit" class="btn btn-danger-ghost btn-sm"><i data-lucide="undo-2" class="h-3.5 w-3.5" aria-hidden="true"></i>Clawback</button></form>
       </span>
       {% elif t.needs_attention %}
       <span class="text-xs text-danger">{{ t.last_error|default:"Needs attention" }}</span>
