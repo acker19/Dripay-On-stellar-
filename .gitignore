@@ -3,6 +3,7 @@
 !.env.example
 *.sqlite3
 *.db
+demo_fixture.json
 *.log
 __pycache__/
 *.py[cod]
