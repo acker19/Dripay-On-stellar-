@@ -21,7 +21,7 @@ The app also includes role-based dashboards, an organisation ledger, transaction
 - **Database:** PostgreSQL on Render; SQLite can be used for local development.
 - **Blockchain:** `stellar-sdk` with Stellar Horizon on **testnet**. Dripay uses issued USDT and native Stellar claimable balances; it does **not** deploy a Soroban smart contract.
 - **Background processing:** A Django management-command worker (`run_keeper`) processes scheduled locks and releases.
-- **Hosting:** Render Blueprint provisions the web service, PostgreSQL, keeper worker, and persistent disk for uploaded documents. Gunicorn serves Django and WhiteNoise serves static assets. AWS/S3 is not required.
+- **Hosting:** Render Free runs Gunicorn and the keeper loop in one web service, with PostgreSQL configured separately. Uploaded documents use the service's temporary filesystem, so they can be lost on restart or redeploy. Gunicorn serves Django and WhiteNoise serves static assets. AWS/S3 is not required.
 - **Key protection:** Custodial wallet secrets are encrypted with Fernet; deployment secrets are supplied through environment settings, not committed to the repository.
 - **Integrations:** FX, deposit, payout, KYB, and KYC providers are mocks for the testnet demo. No real bank transfer or fiat conversion occurs.
 
@@ -37,7 +37,7 @@ The app also includes role-based dashboards, an organisation ledger, transaction
 
 The project includes the scholarship application and approval flow, treasury and ledger workflows, scheduled disbursements, beneficiary dashboards, payout receipts, audit logging, and role-aware navigation. Stellar handling includes testnet wallet provisioning, claimable-balance creation and release, early-claim rejection, Horizon pagination, and retry/recovery for interrupted operations.
 
-A live testnet end-to-end rehearsal was completed earlier: test deposits triggered testnet asset operations, tranches were locked, early claims were rejected, and due tranches were released. The rehearsal produced Stellar Explorer transaction links. The current Render deployment should be checked at `/healthz`; it must report `network: testnet` and `gateway: testnet`, not `gateway: simulated`.
+A live testnet end-to-end rehearsal was completed earlier: test deposits triggered testnet asset operations, tranches were locked, early claims were rejected, and due tranches were released. The rehearsal produced Stellar Explorer transaction links. The current Render deployment should be checked at `/healthz`; it must report `network: testnet` and `gateway: testnet`, not `gateway: simulated`. Render Free services can sleep when idle, so the keeper may not process scheduled releases on time while the web service is asleep.
 
 ## Demo and production limits
 

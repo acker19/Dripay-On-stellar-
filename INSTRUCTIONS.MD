@@ -620,7 +620,7 @@ Rehearse this path twice. Keep a recorded video and `scripts/e2e_testnet.py` as 
 1. **Roles for the demo:** should the platform admin and organisation admin be two different logins on stage? (Assumed yes.)
 2. **Single organisation admin:** assumed one admin per organisation in this build; teams and roles are roadmap.
 3. **Deployment host:** Render, Railway or other? (Assumed Render.)
-4. **File storage:** Render persistent disk at `/var/data` with `MEDIA_ROOT=/var/data/media`; no AWS/S3 credentials are needed.
+4. **File storage:** Render Free has no persistent disk. Use the temporary local media directory for the demo; uploaded files may be lost on restart or redeploy. No AWS/S3 credentials are needed.
 5. **Hackathon rules:** deployed link, repository, video or slides required? Any rule about reusing existing code?
 6. **Branding:** logo and exact colour tweaks; a placeholder droplet logo is used until provided.
 

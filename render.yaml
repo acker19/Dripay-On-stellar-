@@ -29,12 +29,9 @@ services:
   - type: web
     name: dripay-web
     runtime: python
-    disk:
-      name: dripay-media
-      mountPath: /var/data
-      sizeGB: 1
-    buildCommand: pip install -r requirements.txt && python manage.py migrate --noinput && python manage.py collectstatic --noinput
-    startCommand: gunicorn config.wsgi:application
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput
+    startCommand: python manage.py run_keeper & gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
     envVars:
       - fromGroup: dripay-shared-secrets
       - key: PYTHON_VERSION
@@ -52,51 +49,11 @@ services:
           name: dripay-db
           property: connectionString
       - key: ALLOWED_HOSTS
-        value: dripay-web.onrender.com
+        value: dripay-on-stellar.onrender.com
       - key: CSRF_TRUSTED_ORIGINS
-        value: https://dripay-web.onrender.com
+        value: https://dripay-on-stellar.onrender.com
       - key: MEDIA_ROOT
-        value: /var/data/media
-      - key: FX_PROVIDER
-        value: mock
-      - key: DEPOSIT_PROVIDER
-        value: mock
-      - key: PAYOUT_PROVIDER
-        value: mock
-      - key: KYB_PROVIDER
-        value: mock
-      - key: KYC_PROVIDER
-        value: mock
-      - key: KYB_AUTO_APPROVE
-        value: "false"
-
-  - type: worker
-    name: dripay-worker
-    runtime: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: python manage.py run_keeper
-    envVars:
-      - fromGroup: dripay-shared-secrets
-      - key: PYTHON_VERSION
-        value: 3.12.8
-      - key: DJANGO_ENV
-        value: production
-      - key: DEBUG
-        value: "false"
-      - key: DEMO_MODE
-        value: "false"
-      - key: STELLAR_NETWORK
-        value: testnet
-      - key: DATABASE_URL
-        fromDatabase:
-          name: dripay-db
-          property: connectionString
-      - key: ALLOWED_HOSTS
-        value: dripay-web.onrender.com
-      - key: CSRF_TRUSTED_ORIGINS
-        value: https://dripay-web.onrender.com
-      - key: MEDIA_ROOT
-        value: /var/data/media
+        value: /tmp/dripay-media
       - key: FX_PROVIDER
         value: mock
       - key: DEPOSIT_PROVIDER

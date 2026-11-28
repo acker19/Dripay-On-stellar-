@@ -86,7 +86,7 @@ python manage.py check
 
 ## Deployment
 
-`render.yaml` describes the web service, keeper worker, PostgreSQL, and shared secret group. Production settings require HTTPS, PostgreSQL, valid Django/Fernet/webhook secrets, testnet account credentials, and private S3-compatible media storage. Review the host, bucket policy, CORS/CSRF origins, backups, and secret rotation before deploying; no hosted end-to-end deployment has been completed.
+`render.yaml` describes a Render Free web service, PostgreSQL, and shared secret group. The web start command runs the keeper loop beside Gunicorn because a separate worker and persistent disk are not available on the Free plan. Uploaded files use temporary storage and may be lost on restart or redeploy; scheduled releases may be delayed while the free web service is asleep. Configure HTTPS, PostgreSQL, Django/Fernet/webhook secrets, Stellar testnet credentials, and the correct host/CSRF origin before deploying.
 
 ## Limitations and roadmap
 
