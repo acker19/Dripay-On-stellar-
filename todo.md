@@ -1,27 +1,20 @@
-# Dripay: Deploy to Stellar Testnet
+# Dripay: Free Render Demo and Testnet Proof
 
 The app uses Stellar's native claimable balances on testnet; it is not a Soroban contract, so submit Stellar Explorer transaction links instead of a contract ID.
 
 ## Deploy the web app with Render
 
-1. **Connect the private GitHub repository.** In Render, authorize its GitHub integration to read `acker19/Dripay-On-stellar-`. The latest code is on remote `main`; the local legacy `main` branch is unsafe to push. Continue local work from `dripay-clean-main-todo`.
-2. **Create the Blueprint.** In Render choose **New → Blueprint**, select this repository and the `main` branch, then apply `render.yaml`. It creates `dripay-db` (PostgreSQL), `dripay-web` (Django/Gunicorn), and `dripay-worker` (`run_keeper`).
-3. **Check the persistent media disk.** The Blueprint mounts a 1 GB disk at `/var/data`; `MEDIA_ROOT` is `/var/data/media`. No AWS/S3 account or credentials are needed. Keep one web instance because the disk is attached to that instance, not shared across instances. Uploaded documents are served through authenticated app views.
-4. **Set the testnet secrets in Render's `dripay-shared-secrets` group.** Copy the fresh values from the ignored repository-root `.env` for `ISSUER_PUBLIC`, `ISSUER_SECRET`, `FEE_SOURCE_PUBLIC`, `FEE_SOURCE_SECRET`, `LIQUIDITY_PUBLIC`, `LIQUIDITY_SECRET`, and `KEYVAULT_FERNET_KEY`. Render generates `DJANGO_SECRET_KEY` and `WEBHOOK_SECRET`. Do not paste secret values into chat or commit them.
-5. **Confirm production settings.** `DEBUG=false`, `DEMO_MODE=false`, `DJANGO_ENV=production`, `STELLAR_NETWORK=testnet`; `MEDIA_ROOT=/var/data/media`, `DATABASE_URL`, `ALLOWED_HOSTS`, and `CSRF_TRUSTED_ORIGINS` should be populated by the Blueprint. Off-chain FX, deposit, payout, KYB, and KYC providers stay `mock`.
-6. **Deploy and verify.** Render runs migrations and `collectstatic`, starts Gunicorn, and starts the keeper worker. Open `https://dripay-web.onrender.com/healthz` (expect HTTP 200 and `network: testnet`), then check `/platform/health/` for Horizon and a fresh keeper heartbeat.
-7. **Create hosted demo users and rehearse.** The hosted database is not seeded, and `seed_demo` is intentionally unavailable with `DEMO_MODE=false`. Open the `dripay-web` Render Shell and run `python manage.py createsuperuser`; use that platform-admin account to approve the scholarship board created through `/signup/org/`, then submit and approve a student application. Run the mock deposit-provider flow (the provider is simulated, but the resulting Stellar asset operations are on testnet), create a near-term one-time schedule, and let the keeper lock and release it. **Release Now is disabled** in live mode; use a scheduled unlock. Save the Stellar Explorer transaction links for the pitch.
-8. **Prepare the submission.** Give judges access to the private GitHub repository, share the deployed URL and Explorer links, and verify the student application/dashboard/claim flow on a phone. Never expose the `.env` file.
+1. **Connect the repository.** In Render, authorize GitHub access to `acker19/Dripay-On-stellar-` and select the `main` branch.
+2. **Create the Blueprint.** Choose **New → Blueprint** and apply `render.yaml`. It creates a Free web service and Free PostgreSQL database; it does not need a worker or persistent disk.
+3. **Use these service commands.** Build: `pip install -r requirements.txt && python manage.py collectstatic --noinput`. Start: `python manage.py migrate --noinput && python manage.py seed_demo && (python manage.py run_keeper &) && exec gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`. The start command runs migrations and the idempotent demo seeder before serving the app, since Free services have no Shell or one-off jobs.
+4. **Keep the database and key stable.** Demo users/application records live in Render Postgres and survive web-service sleep/redeploy. Set `KEYVAULT_FERNET_KEY` once and never rotate it after wallet data exists. The Free database is limited to 1 GB, has no backups, and expires 30 days after creation; export the database before expiry or use another managed/paid Postgres for longer retention. Uploaded files are on temporary storage and can be lost.
+5. **Show these demo credentials.** `platform@dripay.demo`, `org@dripay.demo`, and `student1@dripay.demo` all use `Dripay123!`. The platform-admin credentials are public; use only for this simulated demo.
+6. **Keep the deployment in demo mode.** The Blueprint sets `DEMO_MODE=true`; the FakeGateway and mock integrations do not send real funds or create real Stellar transactions. The free web service sleeps after 15 minutes without traffic, so the first request can take about a minute and the keeper pauses while it sleeps.
+7. **Prepare the submission.** Share the deployed URL and demo credentials, and verify login as the platform admin, organisation admin, and student. Never expose the repository-root `.env` file.
 
 ## Produce the required Stellar testnet proof
 
-The app does not deploy a Soroban smart contract; it uses Stellar testnet transactions and claimable balances. The submission asks for a contract ID **or link**, so provide successful Stellar Explorer transaction links—never invent a contract ID.
-
-1. Finish the Render deployment above and confirm `/healthz` reports `"network": "testnet"` and `"gateway": "testnet"`. The live proof requires `DEMO_MODE=false`, all Stellar testnet keys set in Render, and the mock off-chain providers configured by the Blueprint.
-2. In Render, open the `dripay-web` service and launch its Shell.
-3. Run `python scripts/e2e_testnet.py`. This creates uniquely named E2E records in the hosted database, exercises a mock-provider deposit, locks tranches as Stellar claimable balances, checks that an early claim is rejected, and releases the due tranches. Allow about three minutes plus network confirmation. It prints a `lock` and `release` URL for each tranche.
-4. Open each printed `https://stellar.expert/explorer/testnet/tx/<hash>` URL and confirm it is on **Testnet** and the transaction succeeded. Copy the lock and release links into the submission and pitch notes; share links only, never Stellar secret keys or full environment output.
-5. For proof from the normal hosted UI, sign in as the platform admin and use `/platform/health/` → **Recent Stellar transactions**; the public tranche proof page at `/verify/<tranche-id>/` also links to its lock transaction. Keep at least one successful lock link and one release link.
+The Free Render demo uses `DEMO_MODE=true` and `FakeGateway`, so it cannot produce real Stellar transactions. Render Free also does not provide Shell or one-off jobs. For live testnet evidence, use a separate secured environment with `DEMO_MODE=false` and fresh testnet credentials; run `python scripts/e2e_testnet.py` there and share only successful Stellar Explorer transaction links. Never use the public demo password or demo database for live funds.
 
 ## Still to verify
 
