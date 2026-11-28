@@ -526,7 +526,6 @@ DEPOSIT_PROVIDER=mock
 PAYOUT_PROVIDER=mock
 KYB_PROVIDER=mock
 KYC_PROVIDER=mock
-USE_S3=false
 ```
 
 `scripts/bootstrap_stellar.py` (also exposed as `python manage.py bootstrap_stellar`): generate and fund the issuer, fee source and liquidity accounts, add trustlines, mint starting USDT to the liquidity account, and **print** the env lines to paste (never write secrets to disk automatically). Safe to re-run.
@@ -621,7 +620,7 @@ Rehearse this path twice. Keep a recorded video and `scripts/e2e_testnet.py` as 
 1. **Roles for the demo:** should the platform admin and organisation admin be two different logins on stage? (Assumed yes.)
 2. **Single organisation admin:** assumed one admin per organisation in this build; teams and roles are roadmap.
 3. **Deployment host:** Render, Railway or other? (Assumed Render.)
-4. **File storage:** persistent disk or an S3-compatible bucket for uploads? (Assumed persistent disk on Render; set `USE_S3=true` otherwise.)
+4. **File storage:** Render persistent disk at `/var/data` with `MEDIA_ROOT=/var/data/media`; no AWS/S3 credentials are needed.
 5. **Hackathon rules:** deployed link, repository, video or slides required? Any rule about reusing existing code?
 6. **Branding:** logo and exact colour tweaks; a placeholder droplet logo is used until provided.
 

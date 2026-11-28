@@ -55,8 +55,6 @@ services:
         value: dripay-web.onrender.com
       - key: CSRF_TRUSTED_ORIGINS
         value: https://dripay-web.onrender.com
-      - key: USE_S3
-        value: "false"
       - key: MEDIA_ROOT
         value: /var/data/media
       - key: FX_PROVIDER
@@ -97,8 +95,6 @@ services:
         value: dripay-web.onrender.com
       - key: CSRF_TRUSTED_ORIGINS
         value: https://dripay-web.onrender.com
-      - key: USE_S3
-        value: "false"
       - key: MEDIA_ROOT
         value: /var/data/media
       - key: FX_PROVIDER

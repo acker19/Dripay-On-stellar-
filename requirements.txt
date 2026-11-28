@@ -8,4 +8,3 @@ stellar-sdk>=17,<18
 requests>=2.32
 gunicorn>=23
 psycopg[binary]>=3.2
-django-storages[s3]>=1.14
