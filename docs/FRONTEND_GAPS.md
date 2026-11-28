@@ -26,3 +26,6 @@
 - `privacy` (`templates1/public/signup_org.html`)
 - `search` (`templates1/base_app.html`)
 - `terms` (`templates1/public/signup_org.html`)
+
+## Missing context / widgets
+- `org/home.html`: `chart_data` series for Locked vs Released chart (hidden when absent)

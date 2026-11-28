@@ -23,19 +23,22 @@
     <table class="tbl min-w-[900px] [&_td]:!px-3 [&_th]:!px-3 [&_td:first-child]:!pl-5 [&_th:first-child]:!pl-5 [&_td:last-child]:!pr-5 [&_th:last-child]:!pr-5">
       <thead><tr><th scope="col">Student</th><th scope="col">Programme</th><th scope="col">Submitted</th><th scope="col" class="text-right">Award</th><th scope="col">Status</th><th scope="col" class="text-right">Actions</th></tr></thead>
       <tbody>
-        {% for a in applications %}
+        {% for a in profiles %}
         <tr>
-          <td><button type="button" class="flex items-center gap-3 text-left" href="#" data-todo="org_application_drawer" hx-target="#modal-root" hx-swap="innerHTML" aria-label="Review {{ a.full_name }} application"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/10 font-display text-xs font-bold text-accent">{{ a.initials }}</span><span class="min-w-0"><span class="block truncate font-medium text-ink">{{ a.full_name }}</span><span class="block truncate text-xs text-muted">{{ a.email }}</span></span></button></td>
-          <td><span class="block max-w-52 truncate font-medium">{{ a.course }}</span><span class="block max-w-52 truncate text-xs text-muted">{{ a.institution }}</span></td>
-          <td class="whitespace-nowrap text-muted">{{ a.submitted_wat }}</td>
-          <td class="whitespace-nowrap text-right font-mono">₦{{ a.award_ngn|floatformat:0|intcomma }}</td>
+          <td><button type="button" class="flex items-center gap-3 text-left" href="#" data-todo="org_application_drawer" aria-label="Review {{ a.legal_name }} application"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/10 font-display text-xs font-bold text-accent">{{ a.legal_name|slice:":2"|upper }}</span><span class="min-w-0"><span class="block truncate font-medium text-ink">{{ a.legal_name }}</span><span class="block truncate text-xs text-muted">{{ a.user.email }}</span></span></button></td>
+          <td><span class="block max-w-52 truncate font-medium">{{ a.course|default:"—" }}</span><span class="block max-w-52 truncate text-xs text-muted">{{ a.institution|default:"—" }}</span></td>
+          <td class="whitespace-nowrap text-muted">{{ a.created_at|date:"d M Y" }}</td>
+          <td class="whitespace-nowrap text-right font-mono">—</td>
           <td>{% include "components/_status_pill.html" with status=a.status %}</td>
           <td><div class="flex flex-col items-end gap-1.5">
-            <button type="button" class="btn btn-primary btn-sm !px-3 !py-1.5" href="#" data-todo="org_application_drawer" hx-target="#modal-root" hx-swap="innerHTML"><i data-lucide="eye" class="h-3.5 w-3.5" aria-hidden="true"></i>Review</button>
-            {% if a.status == 'PENDING' %}<form href="#" data-todo="org_application_approve" hx-target="closest tr" hx-swap="outerHTML">{% csrf_token %}<button class="btn btn-ghost btn-sm !px-2.5 !py-1 text-success" type="submit" aria-label="Approve {{ a.full_name }}">Approve</button></form><form href="#" data-todo="org_application_request_changes" hx-target="closest tr" hx-swap="outerHTML">{% csrf_token %}<button class="btn btn-ghost btn-sm !px-2.5 !py-1 text-muted" type="submit">Request changes</button></form>{% endif %}
+            <button type="button" class="btn btn-primary btn-sm !px-3 !py-1.5" href="#" data-todo="org_application_drawer"><i data-lucide="eye" class="h-3.5 w-3.5" aria-hidden="true"></i>Review</button>
+            {% if a.status == 'PENDING' %}
+            <form method="post" action="{% url 'applications' %}">{% csrf_token %}<input type="hidden" name="profile" value="{{ a.id }}"><input type="hidden" name="decision" value="APPROVED"><button class="btn btn-ghost btn-sm !px-2.5 !py-1 text-success" type="submit">Approve</button></form>
+            <form method="post" action="{% url 'applications' %}" class="flex items-center gap-1">{% csrf_token %}<input type="hidden" name="profile" value="{{ a.id }}"><input type="hidden" name="decision" value="REJECTED"><input type="text" name="note" placeholder="Reason" required class="w-24 rounded border border-line bg-raised px-2 py-0.5 text-xs"><button class="btn btn-ghost btn-sm !px-2.5 !py-1 text-danger" type="submit">Reject</button></form>
+            {% endif %}
           </div></td>
         </tr>
-        {% empty %}<tr><td colspan="6">{% include "components/_empty_state.html" with icon="files" message="No applications match your filters." %}</td></tr>{% endfor %}
+        {% empty %}<tr><td colspan="6">{% include "components/_empty_state.html" with icon="files" message="No applications yet." %}</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>

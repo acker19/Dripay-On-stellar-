@@ -63,7 +63,6 @@ def org_vault(request):
     if not org:
         return render(request,"errors/404.html",status=404)
     if request.method == "POST":
-        from decimal import Decimal
         try:
             amount = Decimal(request.POST.get("amount", "1000000"))
             payload, signature = get_deposit_provider().build_mock_webhook(org, amount)

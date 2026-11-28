@@ -30,12 +30,13 @@
 {% endif %}
 
 <section class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label="Key figures">
-  {% include "components/_stat_card.html" with icon="vault" label="Vault balance" value=vault.usdt|floatformat:2|intcomma unit="USDT" sub=vault.ngn_sub delta="+4.2%" %}
-  {% include "components/_stat_card.html" with icon="lock" label="Total locked" value=locked.usdt|floatformat:2|intcomma unit="USDT" sub=locked.sub tone="locked" %}
-  {% include "components/_stat_card.html" with icon="timer" label="Next release" countdown_iso=next_release.iso countdown_initial=next_release.countdown sub=next_release.label tone="success" %}
-  {% include "components/_stat_card.html" with icon="inbox" label="Pending applications" value=pending_applications sub="Awaiting your review" tone="paid" %}
+  {% include "components/_stat_card.html" with icon="vault" label="Vault balance" value=vault_usdt|floatformat:2|intcomma unit="USDT" sub=approx_ngn|default:"" %}
+  {% include "components/_stat_card.html" with icon="lock" label="Attention needed" value=attention_count|default:0 sub="Tranches needing attention" tone="locked" %}
+  {% include "components/_stat_card.html" with icon="timer" label="Next release" countdown_iso=next_release.unlock_at|date:"c"|default:"" countdown_initial="—" sub=next_release.usdt_locked|default:"No upcoming release" tone="success" %}
+  {% include "components/_stat_card.html" with icon="inbox" label="Applications" value=application_count|default:0 sub="Total applications" tone="paid" %}
 </section>
 
+{% if chart_data %}
 <div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
   {# ───────── Locked vs Released chart ───────── #}
   <section class="card p-5 sm:p-6 xl:col-span-2" x-data="lockChart" aria-labelledby="chart-title">
@@ -205,6 +206,7 @@
     </ul>
   </section>
 </div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
