@@ -4,7 +4,7 @@
 {% block modal_title %}Claw back funds{% endblock %}
 
 {% block modal_body %}
-<form href="#" data-todo="org_clawback_confirm" hx-target="#tranche-{{ t.id }}" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]"
+<form method="post" action="{% url 'org_clawback_confirm' t.id %}"
       x-data="{ reason: '' }" x-on:htmx:after-request="if ($event.detail.successful) close()">
   {% csrf_token %}
   <p class="text-sm text-muted">Return the locked funds for <span class="font-medium text-ink">{{ t.beneficiary_name }}</span> to your vault. This cannot be undone.</p>

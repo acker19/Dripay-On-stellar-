@@ -148,3 +148,68 @@ def schedule_detail(request, schedule_id):
 def public_verify(request,tranche_id):
     tranche=get_object_or_404(Tranche,id=tranche_id)
     return render(request,"public/verify_tranche.html",{"tranche":tranche})
+
+
+@login_required
+def org_clawback_modal(request, tranche_id):
+    org = org_for(request.user)
+    if not org:
+        return render(request, "errors/404.html", status=404)
+    tranche = get_object_or_404(Tranche, id=tranche_id, schedule__organization=org)
+    return render(request, "org/modals/clawback.html", {"t": tranche})
+
+
+@login_required
+def org_clawback_confirm(request, tranche_id):
+    org = org_for(request.user)
+    if not org or request.method != "POST":
+        return render(request, "errors/404.html", status=404)
+    tranche = get_object_or_404(Tranche, id=tranche_id, schedule__organization=org)
+    try:
+        clawback_tranche(tranche.schedule, tranche.id, request.POST.get("reason", ""), request)
+        request.session["schedule_notice"] = "Tranche clawed back to the treasury."
+    except Tranche.DoesNotExist:
+        return render(request, "errors/404.html", status=404)
+    except ValueError as exc:
+        request.session["schedule_error"] = str(exc)
+    return redirect("schedule_detail", schedule_id=tranche.schedule_id)
+
+
+@login_required
+def org_tranche_release_now(request, tranche_id):
+    org = org_for(request.user)
+    if not org or not settings.DEMO_MODE or request.method != "POST":
+        return render(request, "errors/404.html", status=404)
+    tranche = get_object_or_404(Tranche, id=tranche_id, schedule__organization=org)
+    try:
+        early_release_demo(tranche.schedule, tranche.id, request)
+        request.session["schedule_notice"] = "Demo shortcut used. Stellar enforces unlock times in production."
+    except Tranche.DoesNotExist:
+        return render(request, "errors/404.html", status=404)
+    except ValueError as exc:
+        request.session["schedule_error"] = str(exc)
+    return redirect("schedule_detail", schedule_id=tranche.schedule_id)
+
+
+@login_required
+def org_tranche_retry(request, tranche_id):
+    org = org_for(request.user)
+    if not org or request.method != "POST":
+        return render(request, "errors/404.html", status=404)
+    tranche = get_object_or_404(Tranche, id=tranche_id, schedule__organization=org)
+    success, error = retry_schedule_locks(tranche.schedule, request)
+    if not success:
+        request.session["schedule_error"] = error
+    return redirect("schedule_detail", schedule_id=tranche.schedule_id)
+
+
+@login_required
+def org_schedule_retry(request, schedule_id):
+    org = org_for(request.user)
+    if not org or request.method != "POST":
+        return render(request, "errors/404.html", status=404)
+    schedule = get_object_or_404(Schedule, id=schedule_id, organization=org)
+    success, error = retry_schedule_locks(schedule, request)
+    if not success:
+        request.session["schedule_error"] = error
+    return redirect("schedule_detail", schedule_id=schedule.id)

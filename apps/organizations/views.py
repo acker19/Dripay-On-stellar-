@@ -1,6 +1,7 @@
 import csv
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -278,3 +279,107 @@ def platform_kyb(request):
         "platform/kyb_queue.html",
         {"organizations": Organization.objects.filter(kyb_status="SUBMITTED").order_by("created_at")},
     )
+
+
+@login_required
+def org_vault_simulate(request):
+    org = get_org(request.user)
+    if not org or not settings.DEMO_MODE or request.method != "POST":
+        return render(request, "errors/404.html", status=404)
+    try:
+        amount = Decimal(request.POST.get("amount", "100000"))
+        payload, signature = get_deposit_provider().build_mock_webhook(org, amount)
+        handle_deposit_webhook(payload, signature)
+        request.session["vault_notice"] = "Simulated deposit processed."
+    except (ValueError, InvalidOperation) as exc:
+        request.session["vault_error"] = str(exc)
+    return redirect("org_vault")
+
+
+def _csv_safe(val):
+    s = str(val)
+    if s and s[0] in ("=", "+", "-", "@"):
+        return "'" + s
+    return s
+
+
+@login_required
+def org_ledger_export(request):
+    org = get_org(request.user)
+    if not org:
+        return render(request, "errors/404.html", status=404)
+    entries = LedgerEntry.objects.filter(account_key__startswith=f"org:{org.id}:").order_by("-created_at")
+    kind = request.GET.get("kind")
+    if kind:
+        entries = entries.filter(kind=kind)
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = f'attachment; filename="dripay-ledger-{org.id}.csv"'
+    writer = csv.writer(response)
+    writer.writerow(["timestamp", "account", "currency", "amount", "kind", "reference", "transaction"])
+    for entry in entries:
+        writer.writerow([
+            _csv_safe(timezone.localtime(entry.created_at).isoformat()),
+            _csv_safe(entry.account_key),
+            _csv_safe(entry.currency),
+            _csv_safe(entry.amount),
+            _csv_safe(entry.kind),
+            _csv_safe(entry.ref_id),
+            _csv_safe(entry.tx_hash),
+        ])
+    return response
+
+
+@login_required
+def org_application_drawer(request, profile_id):
+    org = get_org(request.user)
+    if not org:
+        return render(request, "errors/404.html", status=404)
+    profile = get_object_or_404(BeneficiaryProfile, id=profile_id, organization=org)
+    return render(request, "org/drawers/application.html", {"profile": profile})
+
+
+@login_required
+def org_application_approve(request, profile_id):
+    org = get_org(request.user)
+    if not org or request.method != "POST":
+        return render(request, "errors/404.html", status=404)
+    profile = get_object_or_404(BeneficiaryProfile, id=profile_id, organization=org)
+    prev = profile.status
+    profile.status = "APPROVED"
+    profile.reviewed_by = request.user
+    profile.save(update_fields=["status", "reviewed_by", "updated_at"])
+    write_audit(request, "APPLICATION_DECISION", profile, before={"status": prev}, after={"status": "APPROVED"})
+    return redirect("applications")
+
+
+@login_required
+def org_application_request_changes(request, profile_id):
+    org = get_org(request.user)
+    if not org or request.method != "POST":
+        return render(request, "errors/404.html", status=404)
+    profile = get_object_or_404(BeneficiaryProfile, id=profile_id, organization=org)
+    note = request.POST.get("note", "").strip()
+    if not note:
+        return redirect("applications")
+    prev = profile.status
+    profile.status = "NEEDS_REUPLOAD"
+    profile.review_note = note
+    profile.reviewed_by = request.user
+    profile.save(update_fields=["status", "review_note", "reviewed_by", "updated_at"])
+    write_audit(
+        request,
+        "APPLICATION_DECISION",
+        profile,
+        before={"status": prev},
+        after={"status": "NEEDS_REUPLOAD", "note": note},
+    )
+    return redirect("applications")
+
+
+@login_required
+def org_deposit_receipt(request, deposit_id):
+    org = get_org(request.user)
+    if not org:
+        return render(request, "errors/404.html", status=404)
+    deposit = get_object_or_404(Deposit, id=deposit_id, organization=org)
+    return render(request, "org/drawers/deposit_receipt.html", {"deposit": deposit})

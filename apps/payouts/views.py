@@ -90,3 +90,40 @@ def payout_receipt(request, payout_id):
     if not payout.receipt_pdf:
         return render(request, "errors/404.html", status=404)
     return FileResponse(payout.receipt_pdf.open("rb"), content_type="application/pdf")
+
+
+@login_required
+def ben_bank_account_delete(request, account_id):
+    profile = BeneficiaryProfile.objects.filter(user=request.user).first()
+    if not profile or request.method != "POST":
+        return render(request, "errors/404.html", status=404)
+    account = get_object_or_404(BankAccount, id=account_id, profile=profile)
+    from django.db.models import ProtectedError
+
+    try:
+        account.delete()
+    except ProtectedError:
+        pass
+    return redirect("bank_accounts")
+
+
+@login_required
+def ben_bank_verify(request):
+    profile = BeneficiaryProfile.objects.filter(user=request.user).first()
+    if not profile or request.method != "POST":
+        return render(request, "errors/404.html", status=404)
+    from apps.integrations.providers import get_payout_provider
+
+    bank_code = request.POST.get("bank_code", "").strip()
+    account_number = request.POST.get("account_number", "").strip()
+    account_name = ""
+    error = ""
+    try:
+        account_name = get_payout_provider().name_enquiry(bank_code, account_number, profile.legal_name)
+    except (ValueError, RuntimeError) as exc:
+        error = str(exc)
+    return render(
+        request,
+        "fragments/bank_verification.html",
+        {"account_name": account_name, "error": error},
+    )

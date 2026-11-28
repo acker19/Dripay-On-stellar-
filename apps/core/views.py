@@ -48,7 +48,7 @@ def platform_health(request):
 
 @login_required
 def platform_demo(request):
-    if not _platform_admin(request):
+    if not _platform_admin(request) or not settings.DEMO_MODE:
         return render(request, "errors/404.html", status=404)
     error = ""
     notice = ""
