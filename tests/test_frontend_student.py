@@ -97,7 +97,7 @@ def test_student_pages_and_isolation():
     for path in ["/me/", "/me/claim/", "/me/bank/", "/me/payouts/"]:
         assert client1.get(path).status_code == 200
 
-    frag = client1.get("/me/fragments/tranches/")
+    frag = client1.get("/me/fragments/tranches/", HTTP_HX_REQUEST="true")
     assert frag.status_code == 200
     assert b"Tuition Support" in frag.content
 

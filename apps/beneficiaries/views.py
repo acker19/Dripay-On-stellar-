@@ -168,6 +168,8 @@ def dashboard(request):
 
 @login_required
 def tranche_fragment(request):
+    if not request.headers.get("HX-Request"):
+        return redirect("me_dashboard")
     profile = BeneficiaryProfile.objects.filter(user=request.user).first()
     context = _dashboard_context(profile)
     return render(request, "fragments/tranche_list.html", context)
@@ -208,6 +210,11 @@ def _dashboard_context(profile):
     tranches = list(
         Tranche.objects.filter(profile=profile).select_related("release_tx", "lock_tx").order_by("unlock_at")
     )
+    for tranche in tranches:
+        on_chain_tx = tranche.release_tx if tranche.status == "CLAIMED_TO_BANK" else None
+        on_chain_tx = on_chain_tx or tranche.lock_tx
+        tranche.on_chain_tx = on_chain_tx
+        tranche.on_chain_tx_url = settings.EXPLORER_TX_URL.format(hash=on_chain_tx.hash) if on_chain_tx else None
     allocated_total = sum((item.usdt_locked for item in tranches), Decimal(0))
     locked_total = sum(
         (item.usdt_locked for item in tranches if item.status in {"PENDING_LOCK", "LOCKED", "UNLOCKED_CONVERTING"}),
