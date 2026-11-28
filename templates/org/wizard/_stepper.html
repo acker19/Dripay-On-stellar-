@@ -1,0 +1,9 @@
+{# Params: step (current), oob? (true when swapped out-of-band with a step partial) #}
+<nav id="wizard-stepper" {% if oob %}hx-swap-oob="true"{% endif %} aria-label="Schedule steps">
+  <ol class="flex items-center">
+    {% include "org/wizard/_stepper_item.html" with n=1 label="Who" %}
+    {% include "org/wizard/_stepper_item.html" with n=2 label="How much and when" %}
+    {% include "org/wizard/_stepper_item.html" with n=3 label="Review" %}
+    {% include "org/wizard/_stepper_item.html" with n=4 label="Confirm" last=True %}
+  </ol>
+</nav>

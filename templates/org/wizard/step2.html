@@ -1,0 +1,97 @@
+{% load l10n %}{% if is_partial %}{% include "org/wizard/_stepper.html" with oob=True %}{% endif %}
+{# BACKEND: draft (mode ONE_TIME|RECURRING, denom NGN_EQUIV|FIXED_USDT, amount, start_at "YYYY-MM-DDTHH:MM" in WAT, frequency, cycles, note), selected_count, min_start_at, demo_mode #}
+<form hx-post="{% url 'org_wizard_step' 2 %}" hx-target="#wizard-body" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]"
+      x-data="wizStep2({ mode: '{{ draft.mode|default:'ONE_TIME' }}', denom: '{{ draft.denom|default:'NGN_EQUIV' }}', amount: '{{ draft.amount|unlocalize|default:'' }}', cycles: {{ draft.cycles|default:3|unlocalize }}, count: {{ selected_count|default:0 }} })"
+      class="card animate-fade-up">
+  {% csrf_token %}
+  <input type="hidden" name="next_step" value="3">
+
+  <div class="border-b border-line/70 p-5 sm:p-6">
+    <p class="eyebrow">Step 2 of 4</p>
+    <h2 class="mt-1 text-xl font-semibold">How much and when?</h2>
+    <p class="mt-1 text-sm text-muted">Paying <span class="font-medium text-ink">{{ selected_count }}</span> {{ selected_count|pluralize:"beneficiary,beneficiaries" }}. Amount is per person.</p>
+  </div>
+
+  <div class="space-y-6 p-5 sm:p-6">
+    {# Mode #}
+    <fieldset>
+      <legend class="eyebrow mb-2">Payout type</legend>
+      <div class="inline-flex rounded-full border border-line bg-raised p-1">
+        <label class="cursor-pointer"><input type="radio" name="mode" value="ONE_TIME" x-model="mode" class="peer sr-only"><span class="block rounded-full px-5 py-2 text-sm font-medium text-muted transition peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-accent">One-time</span></label>
+        <label class="cursor-pointer"><input type="radio" name="mode" value="RECURRING" x-model="mode" class="peer sr-only"><span class="block rounded-full px-5 py-2 text-sm font-medium text-muted transition peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-accent">Recurring</span></label>
+      </div>
+    </fieldset>
+
+    {# Denomination #}
+    <fieldset>
+      <legend class="eyebrow mb-2">Amount is set in</legend>
+      <div class="inline-flex rounded-full border border-line bg-raised p-1">
+        <label class="cursor-pointer"><input type="radio" name="denom" value="NGN_EQUIV" x-model="denom" class="peer sr-only"><span class="block rounded-full px-5 py-2 text-sm font-medium text-muted transition peer-checked:bg-ink peer-checked:text-bg peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-accent">Naira equivalent</span></label>
+        <label class="cursor-pointer"><input type="radio" name="denom" value="FIXED_USDT" x-model="denom" class="peer sr-only"><span class="block rounded-full px-5 py-2 text-sm font-medium text-muted transition peer-checked:bg-ink peer-checked:text-bg peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-accent">Fixed USDT</span></label>
+      </div>
+      <p class="mt-2 text-xs text-muted" x-show="denom === 'NGN_EQUIV'">Students receive the naira value. USDT locked is estimated from the rate plus a buffer.</p>
+      <p class="mt-2 text-xs text-muted" x-show="denom === 'FIXED_USDT'" x-cloak>Students receive exactly this much USDT, whatever the naira rate does.</p>
+    </fieldset>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      {# Amount #}
+      <label class="field !flex items-center gap-3">
+        <span class="min-w-0 flex-1">
+          <span class="field-label">Amount per beneficiary</span>
+          <span class="mt-0.5 flex items-center gap-2">
+            <span class="font-mono text-base text-muted" x-text="denom === 'NGN_EQUIV' ? '₦' : 'USDT'" aria-hidden="true"></span>
+            <input type="text" inputmode="decimal" name="amount" x-model="amount" required class="field-input !mt-0 font-mono" placeholder="0.00" pattern="[0-9]*[.]?[0-9]*">
+          </span>
+        </span>
+      </label>
+
+      {# Date #}
+      <label class="field">
+        <span class="field-label flex items-center justify-between"><span x-text="mode === 'RECURRING' ? 'First release' : 'Release date and time'"></span><span class="rounded-full border border-line px-2 py-px text-[10px] font-semibold tracking-wide text-muted">WAT · UTC+1</span></span>
+        <input type="datetime-local" name="start_at" value="{{ draft.start_at }}" min="{{ min_start_at }}" required class="field-input">
+      </label>
+
+      {# Recurring only #}
+      <label class="field" x-show="mode === 'RECURRING'" x-cloak x-transition>
+        <span class="field-label">Frequency</span>
+        <select name="frequency" class="field-input" :disabled="mode !== 'RECURRING'">
+          <option value="WEEKLY" {% if draft.frequency == 'WEEKLY' %}selected{% endif %}>Weekly</option>
+          <option value="MONTHLY" {% if draft.frequency == 'MONTHLY' or not draft.frequency %}selected{% endif %}>Monthly</option>
+          <option value="QUARTERLY" {% if draft.frequency == 'QUARTERLY' %}selected{% endif %}>Quarterly</option>
+          {% if demo_mode %}<option value="EVERY_MINUTE" {% if draft.frequency == 'EVERY_MINUTE' %}selected{% endif %}>Every minute (demo)</option>{% endif %}
+        </select>
+      </label>
+
+      <div class="field !flex items-center justify-between gap-3" x-show="mode === 'RECURRING'" x-cloak x-transition>
+        <label class="min-w-0 flex-1">
+          <span class="field-label">Number of cycles (1 to 24)</span>
+          <input type="number" name="cycles" min="1" max="24" x-model.number="cycles" :disabled="mode !== 'RECURRING'" class="field-input font-mono">
+        </label>
+        <span class="flex shrink-0 gap-1">
+          <button type="button" class="icon-btn !h-8 !w-8 border border-line" @click="bump(-1)" aria-label="Fewer cycles"><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+          <button type="button" class="icon-btn !h-8 !w-8 border border-line" @click="bump(1)" aria-label="More cycles"><i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i></button>
+        </span>
+      </div>
+    </div>
+
+    {# Note #}
+    <label class="field field--area" x-data="{ len: {{ draft.note|length }} }">
+      <span class="field-label flex items-center justify-between"><span>Note (shown to beneficiaries)</span><span class="tabular font-mono" :class="len >= 80 && 'text-locked'" x-text="len + '/80'" aria-live="polite">0/80</span></span>
+      <textarea name="note" rows="2" maxlength="80" class="field-input" placeholder="e.g. First semester stipend" @input="len = $event.target.value.length">{{ draft.note }}</textarea>
+    </label>
+
+    {# Live total #}
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/70 bg-raised/50 px-4 py-3 text-sm" x-show="perCycle > 0" x-cloak>
+      <span class="text-muted"><span x-text="count"></span> × <span class="font-mono" x-text="(denom === 'NGN_EQUIV' ? '₦' : '') + fmt(amount) + (denom === 'FIXED_USDT' ? ' USDT' : '')"></span><span x-show="mode === 'RECURRING'"> × <span x-text="cycles"></span> cycles</span></span>
+      <span class="font-mono font-semibold" x-text="'Total ' + (denom === 'NGN_EQUIV' ? '₦' : '') + fmt(total) + (denom === 'FIXED_USDT' ? ' USDT' : '')"></span>
+    </div>
+  </div>
+
+  <div class="flex items-center justify-between gap-3 border-t border-line/70 p-5 sm:p-6">
+    <button type="button" class="btn btn-ghost" hx-get="{% url 'org_wizard_step' 1 %}" hx-target="#wizard-body" hx-swap="innerHTML"><i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>Back</button>
+    <button type="submit" class="btn btn-primary" :disabled="!(Number(amount) > 0)">
+      <span class="not-loading inline-flex items-center gap-2">Review<i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i></span>
+      <span class="is-loading-only items-center gap-2"><i data-lucide="loader-2" class="h-4 w-4 animate-spin" aria-hidden="true"></i>Calculating…</span>
+    </button>
+  </div>
+</form>

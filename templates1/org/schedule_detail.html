@@ -1,0 +1,64 @@
+{% extends "base_app.html" %}
+{% load humanize %}
+{# BACKEND: schedule (id, note, mode_label, status, beneficiary_count, total_ngn, locked_usdt, released_usdt, released_count, tranche_count, progress_pct, next_unlock_iso, next_unlock_initial, failed_count), tranches[] (see org/_tranche_row.html), demo_mode, explorer_base #}
+{% block title %}{{ schedule.note|default:"Schedule" }}{% endblock %}
+{% block breadcrumb %}Schedules{% endblock %}
+
+{% block page_header %}
+<div class="mb-6">
+  <a href="{% url 'org_schedule_list' %}" class="inline-flex items-center gap-1.5 text-sm text-muted transition hover:text-ink"><i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>All schedules</a>
+  <div class="mt-3 flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="text-2xl font-bold sm:text-3xl">{{ schedule.note|default:"Untitled schedule" }}</h1>
+        {% include "components/_status_pill.html" with status=schedule.status %}
+      </div>
+      <p class="mt-1 text-sm text-muted">{{ schedule.mode_label }} · {{ schedule.beneficiary_count }} {{ schedule.beneficiary_count|pluralize:"beneficiary,beneficiaries" }}</p>
+    </div>
+    {% if schedule.status == 'PARTIAL' %}
+    <button type="button" class="btn btn-primary" hx-post="{% url 'org_schedule_retry' schedule.id %}" hx-swap="none" hx-disabled-elt="this">
+      <span class="not-loading inline-flex items-center gap-2"><i data-lucide="refresh-cw" class="h-4 w-4" aria-hidden="true"></i>Retry failed locks</span>
+      <span class="is-loading-only items-center gap-2"><i data-lucide="loader-2" class="h-4 w-4 animate-spin" aria-hidden="true"></i>Retrying…</span>
+    </button>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if schedule.status == 'PARTIAL' %}
+<div class="mb-6 flex items-start gap-3 rounded-2xl border border-locked/40 bg-locked/10 p-4 text-sm" role="alert">
+  <i data-lucide="triangle-alert" class="mt-0.5 h-5 w-5 shrink-0 text-locked" aria-hidden="true"></i>
+  <p><span class="font-semibold text-locked">{{ schedule.failed_count }} {{ schedule.failed_count|pluralize:"lock,locks" }} did not complete.</span> Funds for the others are safe on Stellar. Top up your vault if needed, then retry the failed locks.</p>
+</div>
+{% endif %}
+
+<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+  {% with ngn=schedule.total_ngn|floatformat:0|intcomma %}{% include "components/_stat_card.html" with icon="banknote" label="Total payout" value="₦"|add:ngn tone="accent" %}{% endwith %}
+  {% include "components/_stat_card.html" with icon="lock" label="USDT locked" value=schedule.locked_usdt|floatformat:2|intcomma unit="USDT" tone="locked" %}
+  {% include "components/_stat_card.html" with icon="circle-check" label="Released" value=schedule.released_usdt|floatformat:2|intcomma unit="USDT" tone="success" %}
+  {% include "components/_stat_card.html" with icon="timer" label="Next unlock" countdown_iso=schedule.next_unlock_iso countdown_initial=schedule.next_unlock_initial tone="paid" %}
+</div>
+
+<section class="card mt-6 p-5" aria-labelledby="prog-title">
+  <div class="flex items-center justify-between gap-3">
+    <h2 id="prog-title" class="font-semibold">Overall progress</h2>
+    <p class="text-sm text-muted"><span class="font-mono text-ink">{{ schedule.released_count }}</span> of {{ schedule.tranche_count }} tranches released</p>
+  </div>
+  <div class="progress mt-3 !h-3" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ schedule.progress_pct }}" aria-label="Overall release progress"><span style="width: {{ schedule.progress_pct }}%"></span></div>
+  <p class="mt-2 text-right font-mono text-xs text-muted">{{ schedule.progress_pct }}%</p>
+</section>
+
+<section class="card mt-6 overflow-hidden" aria-labelledby="tr-title">
+  <div class="flex items-center justify-between px-5 py-4 sm:px-6">
+    <h2 id="tr-title" class="text-lg font-semibold">Tranches</h2>
+    {% if demo_mode %}<span class="pill pill-converting"><i data-lucide="flask-conical" class="h-3.5 w-3.5" aria-hidden="true"></i>Demo mode</span>{% endif %}
+  </div>
+  <div class="overflow-x-auto">
+    <table class="tbl text-[13px] [&_td]:!px-3 [&_th]:!px-3 [&_td:first-child]:!pl-5 [&_th:first-child]:!pl-5 [&_td:last-child]:!pr-5 [&_th:last-child]:!pr-5">
+      <thead><tr><th scope="col">Beneficiary</th><th scope="col">Unlock (WAT)</th><th scope="col">Countdown</th><th scope="col" class="text-right">₦ target</th><th scope="col" class="text-right">USDT locked</th><th scope="col">Status</th><th scope="col">Proof</th><th scope="col" class="text-right">Actions</th></tr></thead>
+      {% for t in tranches %}{% include "org/_tranche_row.html" with t=t %}{% endfor %}
+    </table>
+  </div>
+</section>
+{% endblock %}

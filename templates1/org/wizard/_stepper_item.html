@@ -1,0 +1,10 @@
+{# Params: n, label, last?, step (inherited). done = step > n; current = step == n #}
+<li class="flex items-center {% if not last %}flex-1{% endif %}" {% if step == n %}aria-current="step"{% endif %}>
+  <span class="flex items-center gap-3">
+    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition {% if step == n %}border-accent bg-accent text-accent-ink shadow-[0_0_0_4px_rgb(var(--c-accent)/.18)]{% elif step > n %}border-accent/60 bg-accent/15 text-accent{% else %}border-line bg-raised text-muted{% endif %}">
+      {% if step > n %}<i data-lucide="check" class="h-4 w-4" aria-hidden="true"></i><span class="sr-only">Completed, step {{ n }}</span>{% else %}{{ n }}{% endif %}
+    </span>
+    <span class="text-sm font-medium {% if step == n %}text-ink{% else %}hidden text-muted sm:inline{% endif %}">{{ label }}</span>
+  </span>
+  {% if not last %}<span class="mx-3 h-0.5 flex-1 rounded-full sm:mx-4 {% if step > n %}bg-accent/70{% else %}bg-line{% endif %}" aria-hidden="true"></span>{% endif %}
+</li>

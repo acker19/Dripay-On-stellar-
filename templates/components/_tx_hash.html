@@ -1,0 +1,8 @@
+{# Params: hash, kind? ("tx" default | "account" | "contract"). BACKEND: `explorer_base` from settings, e.g. https://stellar.expert/explorer/testnet #}
+<span class="inline-flex items-center gap-1 align-middle">
+  <a href="{{ explorer_base|default:'https://stellar.expert/explorer/testnet' }}/{{ kind|default:'tx' }}/{{ hash }}" target="_blank" rel="noopener noreferrer"
+     class="inline-flex items-center gap-1 rounded-md font-mono text-xs text-accent underline-offset-2 hover:text-accent-hover hover:underline" title="{{ hash }}">
+    {{ hash|slice:":6" }}…{{ hash|slice:"-6:" }}<i data-lucide="external-link" class="h-3 w-3" aria-hidden="true"></i><span class="sr-only">(opens Stellar explorer in a new tab)</span>
+  </a>
+  <button type="button" class="icon-btn !h-7 !w-7" onclick="copyText('{{ hash }}', 'Hash')" aria-label="Copy hash {{ hash|slice:':6' }}"><i data-lucide="copy" class="h-3.5 w-3.5" aria-hidden="true"></i></button>
+</span>

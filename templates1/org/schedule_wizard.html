@@ -1,0 +1,48 @@
+{% extends "base_app.html" %}
+{# BACKEND: context: step (1-4), wizard_step_template (e.g. "org/wizard/step1.html"), plus that step's own context. Draft saved server-side (session or ScheduleDraft). Partials are served by org_wizard_step (GET to go back, POST to save and advance) and org_wizard_confirm. #}
+{% block title %}New schedule{% endblock %}
+{% block breadcrumb %}New schedule{% endblock %}
+
+{% block page_header %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-bold sm:text-3xl">New payout schedule</h1>
+    <p class="mt-1 text-sm text-muted">Lock USDT on Stellar now. It releases to students on the dates you pick.</p>
+  </div>
+  <a href="{% url 'org_schedule_list' %}" class="btn btn-ghost btn-sm"><i data-lucide="x" class="h-4 w-4" aria-hidden="true"></i>Cancel</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-4xl">
+  {% include "org/wizard/_stepper.html" %}
+  <div id="wizard-body" class="mt-8" aria-live="polite">
+    {% include wizard_step_template %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('alpine:init', function () {
+    Alpine.data('wizStep1', function (selectedCsv) {
+      return {
+        q: '', menu: false,
+        selected: selectedCsv ? selectedCsv.split(',') : [],
+        visible(name) { return !this.q || name.indexOf(this.q.trim().toLowerCase()) !== -1; },
+        pick(selector) { this.selected = Array.prototype.map.call(this.$root.querySelectorAll(selector), function (el) { return el.dataset.id; }); this.menu = false; },
+        clear() { this.selected = []; }
+      };
+    });
+    Alpine.data('wizStep2', function (cfg) {
+      return {
+        mode: cfg.mode, denom: cfg.denom, amount: cfg.amount, cycles: cfg.cycles, note: cfg.note, count: cfg.count,
+        get perCycle() { return (Number(this.amount) || 0) * this.count; },
+        get total() { return this.perCycle * (this.mode === 'RECURRING' ? (Number(this.cycles) || 1) : 1); },
+        fmt(n) { return Number(n).toLocaleString('en-NG', { maximumFractionDigits: 2 }); },
+        bump(d) { this.cycles = Math.min(24, Math.max(1, (Number(this.cycles) || 1) + d)); }
+      };
+    });
+  });
+</script>
+{% endblock %}

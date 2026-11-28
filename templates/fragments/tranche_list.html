@@ -1,0 +1,25 @@
+{# BACKEND: pass a beneficiary-scoped `tranches` queryset; values below are realistic display defaults for the demo only. #}
+<div id="tranche-list" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+  {% for tranche in tranches %}
+  <article class="card flex flex-col p-4 sm:p-5">
+    <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="truncate text-sm font-semibold">{{ tranche.label }}</p><p class="mt-0.5 truncate text-xs text-muted">{{ tranche.sponsor_name }}</p></div>{% include "components/_status_pill.html" with status=tranche.status %}</div>
+    <p class="tabular mt-4 font-mono text-2xl font-semibold tracking-tight">₦{{ tranche.amount_ngn|default:'600,000' }}</p><p class="font-mono text-xs text-muted">{{ tranche.usdt_amount|default:'375.00' }} USDT allocated</p>
+    {% if tranche.status == 'LOCKED' %}
+    <div class="mt-4 rounded-xl bg-raised/70 px-3 py-2.5"><div class="flex items-center justify-between gap-2 text-xs"><span class="text-muted">Unlocks in</span><span class="font-mono font-semibold text-locked">{% include "components/_countdown.html" with unlock_iso=tranche.unlock_iso initial=tranche.countdown %}</span></div><p class="mt-1 text-xs text-muted">Locked until {{ tranche.unlock_wat|default:'1 Oct 2027, 09:00 WAT' }}</p></div>
+    {% elif tranche.status == 'UNLOCKED_CONVERTING' %}
+    <div class="mt-4 flex items-start gap-2 rounded-xl border border-converting/20 bg-converting/5 px-3 py-2.5 text-xs text-converting animate-soft-pulse"><i data-lucide="loader-circle" class="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-hidden="true"></i><span><strong class="block">Converting to naira</strong>Funds are being prepared for your bank claim.</span></div><p class="mt-2 text-xs text-muted">Locked until {{ tranche.unlock_wat|default:'1 Oct 2027, 09:00 WAT' }}</p>
+    {% elif tranche.status == 'READY_TO_CLAIM' %}
+    <p class="mt-3 text-xs text-muted">Available now · {{ tranche.unlock_wat|default:'1 Oct 2027, 09:00 WAT' }}</p><a href="{% url 'ben_claim_tranche' tranche.id|default:'tranche-03' %}" class="btn btn-success mt-3 min-h-12 w-full text-sm">Claim to Bank<i data-lucide="arrow-up-right" class="h-4 w-4" aria-hidden="true"></i></a>
+    {% elif tranche.status == 'CLAIMED_TO_BANK' %}
+    <div class="mt-4 flex items-center justify-between gap-2 rounded-xl bg-paid/10 px-3 py-2.5"><span class="text-xs text-muted">Paid to •••• {{ tranche.bank_last4|default:'4821' }}</span><a href="{% url 'ben_receipt' tranche.id|default:'tranche-04' %}" class="text-xs font-semibold text-accent underline underline-offset-2">View receipt</a></div><p class="mt-2 text-xs text-muted">Locked until {{ tranche.unlock_wat|default:'1 Oct 2027, 09:00 WAT' }}</p>
+    {% elif tranche.status == 'CLAWED_BACK' %}
+    <div class="mt-4 rounded-xl border border-danger/20 bg-danger/5 px-3 py-2.5"><p class="text-xs font-medium text-danger">Returned to sponsor</p><p class="mt-1 text-xs text-muted">This tranche is no longer available. Contact your sponsor if you need help.</p></div><p class="mt-2 text-xs text-muted">Locked until {{ tranche.unlock_wat|default:'1 Oct 2027, 09:00 WAT' }}</p>
+    {% endif %}
+    <div class="mt-4 flex items-center justify-between gap-2 border-t border-line/60 pt-3"><span class="text-xs text-muted">On-chain record</span><a href="{{ tranche.stellar_url|default:'https://stellar.expert/explorer/testnet' }}" target="_blank" rel="noreferrer" class="font-mono text-xs text-accent underline underline-offset-2">Verify on Stellar<span class="sr-only"> (opens in a new tab)</span></a></div>
+    <a href="{% url 'ben_tranche_detail' tranche.id|default:'tranche-01' %}" class="mt-3 inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-muted hover:text-ink">Tranche details<i data-lucide="chevron-right" class="h-3.5 w-3.5" aria-hidden="true"></i></a>
+  </article>
+  {% empty %}
+  {% for status, label, amount in demo_tranches %}{% endfor %}
+  <article class="card p-5"><p class="text-sm font-medium">No tranches yet</p><p class="mt-1 text-xs text-muted">Your sponsor’s award schedule will appear here once it’s funded.</p></article>
+  {% endfor %}
+</div>
