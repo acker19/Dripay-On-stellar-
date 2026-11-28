@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap">
+  <h1>Replace award letter</h1>
+  <div class="card">
+    <p>Your sponsor requested a replacement document{% if profile.review_note %}: {{ profile.review_note }}{% endif %}</p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn">Submit replacement</button>
+    </form>
+  </div>
+</main>
+{% endblock %}

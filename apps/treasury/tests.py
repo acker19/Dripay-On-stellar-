@@ -1,6 +1,5 @@
-
 import json
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 from unittest.mock import patch
 
 from django.test import TestCase, override_settings
@@ -10,7 +9,7 @@ from apps.integrations.providers import get_deposit_provider
 from apps.organizations.models import Organization
 from apps.stellar_gateway.base import StellarGatewayError
 from apps.treasury.models import Conversion, Deposit, LedgerEntry, StellarTx
-from apps.treasury.services import handle_deposit_webhook
+from apps.treasury.services import handle_deposit_webhook, retry_pending_deposits
 from apps.wallets.models import Wallet
 
 
@@ -61,7 +60,12 @@ class DepositWebhookTests(TestCase):
         self.assertEqual(Conversion.objects.count(), 1)
         self.assertEqual(LedgerEntry.objects.count(), 2)
         self.assertEqual(first.status, "CONVERTED")
-        self.assertEqual(Conversion.objects.get().amount_out, Decimal("625.0000000"))
+        conversion = Conversion.objects.get()
+        expected_usdt = (Decimal("1000000.00") / conversion.quote.rate_ngn_per_usdt).quantize(
+            Decimal("0.0000001"),
+            rounding=ROUND_DOWN,
+        )
+        self.assertEqual(conversion.amount_out, expected_usdt)
 
     def test_invalid_signature_is_rejected_without_writing(self):
         with self.assertRaisesMessage(ValueError, "Invalid deposit webhook signature."):
@@ -94,7 +98,8 @@ class DepositWebhookTests(TestCase):
         self.assertIsNone(conversion.stellar_tx_id)
         self.assertFalse(LedgerEntry.objects.exists())
 
-        result = handle_deposit_webhook(payload, signature)
+        retry_pending_deposits()
+        result = Deposit.objects.get(reference="MOCK-RETRY")
 
         self.assertEqual(result.status, "CONVERTED")
         self.assertEqual(Conversion.objects.get(deposit=deposit).stellar_tx.hash, "a" * 64)

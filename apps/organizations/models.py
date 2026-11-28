@@ -10,8 +10,15 @@ class Organization(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=160)
     slug = models.SlugField(unique=True)
-    type = models.CharField(max_length=24, choices=[("SCHOLARSHIP_BOARD","Scholarship board"),("CORPORATE","Corporate"),("FAMILY","Family")])
-    kyb_status = models.CharField(max_length=24, choices=[("DRAFT","Draft"),("SUBMITTED","Submitted"),("VERIFIED","Verified"),("REJECTED","Rejected")], default="DRAFT")
+    type = models.CharField(
+        max_length=24,
+        choices=[("SCHOLARSHIP_BOARD", "Scholarship board"), ("CORPORATE", "Corporate"), ("FAMILY", "Family")],
+    )
+    kyb_status = models.CharField(
+        max_length=24,
+        choices=[("DRAFT", "Draft"), ("SUBMITTED", "Submitted"), ("VERIFIED", "Verified"), ("REJECTED", "Rejected")],
+        default="DRAFT",
+    )
     kyb_reviewed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     kyb_note = models.TextField(blank=True)
     admin = models.ForeignKey(User, on_delete=models.PROTECT, related_name="organizations")
@@ -22,6 +29,7 @@ class Organization(models.Model):
     @property
     def verified_badge(self):
         return self.kyb_status == "VERIFIED"
+
 
 class OrganizationKyb(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -35,6 +43,7 @@ class OrganizationKyb(models.Model):
     submitted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
 
 class PortalConfig(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

@@ -31,16 +31,21 @@ from apps.wallets import views as wallet_views
 
 
 def landing(request):
-    return render(request, "public/landing.html")
+    from apps.accounts.views import role_dashboard_url
+
+    dashboard_url = role_dashboard_url(request.user) if request.user.is_authenticated else ""
+    return render(request, "public/landing.html", {"dashboard_url": dashboard_url})
+
 
 def health(request):
     return JsonResponse(
         {
             "status": "ok",
             "network": settings.STELLAR_NETWORK,
-            "gateway": "simulated" if settings.DEMO_MODE else "unavailable",
+            "gateway": "simulated" if settings.DEMO_MODE else "testnet",
         }
     )
+
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -77,9 +82,12 @@ urlpatterns = [
     path("org/tranches/<uuid:tranche_id>/release-now/", schedule_views.org_tranche_release_now, name="org_tranche_release_now"),
     path("org/tranches/<uuid:tranche_id>/retry/", schedule_views.org_tranche_retry, name="org_tranche_retry"),
     path("apply/<slug:slug>/", ben_views.apply, name="apply"),
+    path("me/reupload/", ben_views.reupload_award_letter, name="reupload_award_letter"),
     path("evidence/<uuid:evidence_id>/", ben_views.evidence_download, name="evidence_download"),
     path("kyb-documents/<uuid:kyb_id>/", ben_views.kyb_document_download, name="kyb_document_download"),
     path("me/", ben_views.dashboard, name="me_dashboard"),
+    path("me/tranches/<uuid:tranche_id>/", ben_views.tranche_detail, name="tranche_detail"),
+    path("me/notifications/", ben_views.notifications, name="notifications"),
     path("me/wallet/retry/", wallet_views.retry_my_wallet, name="retry_my_wallet"),
     path("me/fragments/tranches/", ben_views.tranche_fragment, name="tranche_fragment"),
     path("me/claim/", payout_views.claim, name="claim"),

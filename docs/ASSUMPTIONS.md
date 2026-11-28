@@ -1,5 +1,5 @@
 - Platform admin and organisation admin are separate demo logins.
 - One organisation admin per organisation.
 - Render is the assumed deployment host.
-- Local persistent disk is assumed for uploads.
+- Local development uses filesystem uploads; production requires a private S3-compatible bucket.
 - Placeholder branding and droplet mark are used.

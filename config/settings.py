@@ -201,3 +201,8 @@ LOGGING = {
     },
     "root": {"handlers": ["console"], "level": "INFO"},
 }
+DEPOSIT_PROVIDER = "mock"
+FX_PROVIDER = "mock"
+PAYOUT_PROVIDER = "mock"
+NOTIFIER_PROVIDER = "mock"
+KYC_PROVIDER = "mock"

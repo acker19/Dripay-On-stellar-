@@ -1,0 +1,5 @@
+{% for entry in entries %}
+  <p>{{entry.created_at|date:"M d, Y H:i"}} WAT · {{entry.kind}} · {{entry.amount}} {{entry.currency}} · {{entry.memo}} {% if entry.tx_hash %}<a class="mono" href="{{entry.explorer_url}}" target="_blank" rel="noopener">{{entry.tx_hash}}</a>{% endif %}</p>
+{% empty %}
+  <p class="muted">No ledger entries yet.</p>
+{% endfor %}

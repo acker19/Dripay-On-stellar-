@@ -7,7 +7,9 @@ from apps.accounts.models import User
 class SignupOrgForm(forms.ModelForm):
     password = forms.CharField(widget=forms.PasswordInput)
     organization_name = forms.CharField(max_length=160)
-    organization_type = forms.ChoiceField(choices=[("SCHOLARSHIP_BOARD","Scholarship board"),("CORPORATE","Corporate"),("FAMILY","Family")])
+    organization_type = forms.ChoiceField(
+        choices=[("SCHOLARSHIP_BOARD", "Scholarship board"), ("CORPORATE", "Corporate"), ("FAMILY", "Family")]
+    )
 
     class Meta:
         model = User

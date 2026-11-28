@@ -4,9 +4,7 @@ import re
 
 class SecretRedactionFilter(logging.Filter):
     _secret_pattern = re.compile(r"S[A-Z2-7]{55}")
-    _sensitive_pattern = re.compile(
-        r"(?i)\b(password|token|secret|authorization)(\s*[:=]\s*)([^\s,;]+)"
-    )
+    _sensitive_pattern = re.compile(r"(?i)\b(password|token|secret|authorization)(\s*[:=]\s*)([^\s,;]+)")
 
     @classmethod
     def _redact(cls, value):

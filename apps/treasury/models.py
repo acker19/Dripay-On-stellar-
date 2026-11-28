@@ -1,5 +1,6 @@
 import uuid
 
+from django.conf import settings
 from django.db import models
 
 from apps.organizations.models import Organization
@@ -17,6 +18,7 @@ class Deposit(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+
 class FxQuote(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     pair = models.CharField(max_length=16, default="NGN_USDT")
@@ -25,6 +27,7 @@ class FxQuote(models.Model):
     quoted_at = models.DateTimeField(auto_now_add=True)
     valid_until = models.DateTimeField()
     provider_quote_id = models.CharField(max_length=80)
+
 
 class StellarTx(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -38,9 +41,11 @@ class StellarTx(models.Model):
     submitted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
     @property
     def explorer_url(self):
         return f"https://stellar.expert/explorer/testnet/tx/{self.hash}"
+
 
 class Conversion(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -53,6 +58,7 @@ class Conversion(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+
 class LedgerEntry(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     account_key = models.CharField(max_length=160)
@@ -64,3 +70,7 @@ class LedgerEntry(models.Model):
     tx_hash = models.CharField(max_length=64, blank=True)
     memo = models.CharField(max_length=240, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def explorer_url(self):
+        return settings.EXPLORER_TX_URL.format(hash=self.tx_hash) if self.tx_hash else ""

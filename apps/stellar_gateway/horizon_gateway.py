@@ -22,7 +22,7 @@ from stellar_sdk.exceptions import BaseHorizonError, NotFoundError
 from stellar_sdk.memo import HashMemo
 
 from apps.core.money import to_stellar_amount
-from apps.stellar_gateway.base import StellarGatewayError
+from apps.stellar_gateway.base import StellarGatewayError, lock_batch_idempotency_key
 from apps.treasury.models import StellarTx
 from apps.wallets.key_vault import LocalFernetVault
 
@@ -48,14 +48,10 @@ class HorizonGateway:
     def build_claimants(beneficiary_pk, org_pk, unlock_ts, grace_s):
         if unlock_ts <= int(time.time()):
             raise ValueError("A claimable balance unlock time must be in the future.")
-        beneficiary_predicate = ClaimPredicate.predicate_not(
-            ClaimPredicate.predicate_before_absolute_time(unlock_ts)
-        )
+        beneficiary_predicate = ClaimPredicate.predicate_not(ClaimPredicate.predicate_before_absolute_time(unlock_ts))
         org_predicate = ClaimPredicate.predicate_or(
             ClaimPredicate.predicate_before_absolute_time(unlock_ts),
-            ClaimPredicate.predicate_not(
-                ClaimPredicate.predicate_before_absolute_time(unlock_ts + grace_s)
-            ),
+            ClaimPredicate.predicate_not(ClaimPredicate.predicate_before_absolute_time(unlock_ts + grace_s)),
         )
         return [
             Claimant(beneficiary_pk, beneficiary_predicate),
@@ -99,9 +95,7 @@ class HorizonGateway:
         tx.status = "FAILED"
         tx.result_code = "tx_failed"
         tx.save(update_fields=["status", "result_code", "updated_at"])
-        return _SubmissionFailure(
-            StellarGatewayError("Horizon reports that the Stellar transaction failed.")
-        )
+        return _SubmissionFailure(StellarGatewayError("Horizon reports that the Stellar transaction failed."))
 
     @staticmethod
     def _archive_attempt(tx, idempotency_key, status):
@@ -136,9 +130,7 @@ class HorizonGateway:
             tx.status = "FAILED"
             tx.result_code = result_code
             tx.save(update_fields=["status", "result_code", "updated_at"])
-            return _SubmissionFailure(
-                StellarGatewayError("The Stellar network rejected the transaction.")
-            )
+            return _SubmissionFailure(StellarGatewayError("The Stellar network rejected the transaction."))
         except requests.RequestException:
             return _SubmissionFailure(
                 StellarGatewayError(
@@ -161,9 +153,7 @@ class HorizonGateway:
             if existing.status == "SUCCESS":
                 return existing
             if existing.status == "FAILED":
-                return _SubmissionFailure(
-                    StellarGatewayError("The Stellar transaction previously failed.")
-                )
+                return _SubmissionFailure(StellarGatewayError("The Stellar transaction previously failed."))
             if existing.status == "PREPARED":
                 saved_envelope = FeeBumpTransactionEnvelope.from_xdr(
                     existing.envelope_xdr,
@@ -182,14 +172,11 @@ class HorizonGateway:
                     return result
         memo_digest = hashlib.sha256(idempotency_key.encode()).digest()
         account = self.server.load_account(owner.public_key)
-        inner = (
-            TransactionBuilder(
-                source_account=account,
-                network_passphrase=self.network_passphrase,
-                base_fee=100,
-            )
-            .add_memo(HashMemo(memo_digest))
-        )
+        inner = TransactionBuilder(
+            source_account=account,
+            network_passphrase=self.network_passphrase,
+            base_fee=100,
+        ).add_memo(HashMemo(memo_digest))
         for operation in operations:
             inner.append_operation(operation)
         inner_envelope = inner.set_timeout(180).build()
@@ -232,9 +219,7 @@ class HorizonGateway:
             tx.status = "FAILED"
             tx.result_code = result_code
             tx.save(update_fields=["status", "result_code", "updated_at"])
-            return _SubmissionFailure(
-                StellarGatewayError("The Stellar network rejected the transaction.")
-            )
+            return _SubmissionFailure(StellarGatewayError("The Stellar network rejected the transaction."))
         except requests.RequestException:
             try:
                 accepted = self._lookup_transaction(tx_hash)
@@ -244,9 +229,7 @@ class HorizonGateway:
                 return self._record_lookup_result(tx, accepted)
             if (datetime.now(UTC) - tx.created_at).total_seconds() >= 180:
                 self._archive_attempt(tx, idempotency_key, "EXPIRED")
-                return _SubmissionFailure(
-                    StellarGatewayError("The Stellar transaction expired before acceptance.")
-                )
+                return _SubmissionFailure(StellarGatewayError("The Stellar transaction expired before acceptance."))
             try:
                 self.server.submit_transaction(fee_bump)
             except (BaseHorizonError, requests.RequestException):
@@ -304,36 +287,53 @@ class HorizonGateway:
             raise ValueError("A lock batch must contain between 1 and 50 tranches.")
         from stellar_sdk import CreateClaimableBalance
 
-        owner = self._wallet_keypair(treasury_wallet)
-        operations = []
-        keys = []
-        for tranche in tranches:
-            unlock_ts = int(tranche.unlock_at.timestamp())
-            claimants = self.build_claimants(
-                tranche.profile.wallet.public_key,
-                treasury_wallet.public_key,
-                unlock_ts,
-                grace_s,
-            )
-            operations.append(
-                CreateClaimableBalance(
-                    asset=self.asset,
-                    amount=to_stellar_amount(Decimal(tranche.usdt_locked)),
-                    claimants=claimants,
-                    source=owner.public_key,
+        batch_key = lock_batch_idempotency_key(tranches)
+        tx = StellarTx.objects.filter(idempotency_key=batch_key, status="SUCCESS").first()
+        if not tx:
+            if any(tranche.balance_id for tranche in tranches):
+                raise StellarGatewayError("A claimable balance needs manual review and will not be locked twice.")
+            owner = self._wallet_keypair(treasury_wallet)
+            operations = []
+            for tranche in tranches:
+                unlock_ts = int(tranche.unlock_at.timestamp())
+                claimants = self.build_claimants(
+                    tranche.profile.wallet.public_key,
+                    treasury_wallet.public_key,
+                    unlock_ts,
+                    grace_s,
                 )
-            )
-            keys.append(tranche.idempotency_key)
-        batch_key = "lock:" + hashlib.sha256("|".join(sorted(keys)).encode()).hexdigest()
-        tx = self._submit(owner, "LOCK_BATCH", operations, batch_key)
-        effects = self.server.effects().for_transaction(tx.hash).call()
-        records = effects.get("_embedded", {}).get("records", [])
+                operations.append(
+                    CreateClaimableBalance(
+                        asset=self.asset,
+                        amount=to_stellar_amount(Decimal(tranche.usdt_locked)),
+                        claimants=claimants,
+                        source=owner.public_key,
+                    )
+                )
+            tx = self._submit(owner, "LOCK_BATCH", operations, batch_key)
+        created = []
+        for attempt in range(10):
+            effects_request = self.server.effects().for_transaction(tx.hash).limit(200)
+            records = []
+            cursor = None
+            while True:
+                if cursor is not None:
+                    effects_request.cursor(cursor)
+                effects = effects_request.call()
+                page_records = effects.get("_embedded", {}).get("records", [])
+                records.extend(page_records)
+                if not page_records or not effects.get("_links", {}).get("next", {}).get("href"):
+                    break
+                cursor = page_records[-1].get("paging_token")
+                if cursor is None:
+                    break
+            created = [effect for effect in records if effect.get("type") == "claimable_balance_created"]
+            if len(created) == len(tranches):
+                break
+            if attempt < 9:
+                time.sleep(1)
         created = sorted(
-            (
-                effect
-                for effect in records
-                if effect.get("type") == "claimable_balance_created"
-            ),
+            created,
             key=lambda effect: effect.get("paging_token", ""),
         )
         if len(created) != len(tranches):
@@ -345,7 +345,20 @@ class HorizonGateway:
                 balance_ids[str(tranche.id)] = balance_id
         return tx, balance_ids
 
-    def claim_and_convert(self, beneficiary_wallet, tranche, usdt_to_platform, usdt_excess_to_org):
+    def has_successful_lock(self, tranches):
+        return StellarTx.objects.filter(
+            idempotency_key=lock_batch_idempotency_key(tranches),
+            status="SUCCESS",
+        ).exists()
+
+    def claim_and_convert(
+        self,
+        beneficiary_wallet,
+        tranche,
+        usdt_to_platform,
+        usdt_excess_to_org,
+        idempotency_key=None,
+    ):
         from stellar_sdk import ClaimClaimableBalance, Payment
 
         owner = self._wallet_keypair(beneficiary_wallet)
@@ -374,7 +387,7 @@ class HorizonGateway:
             owner,
             "CLAIM_CONVERT",
             operations,
-            f"release:{tranche.idempotency_key}",
+            idempotency_key or f"release:{tranche.idempotency_key}",
         )
 
     def clawback(self, treasury_wallet, tranches):
@@ -384,17 +397,14 @@ class HorizonGateway:
             raise ValueError("A clawback batch must contain between 1 and 50 tranches.")
         owner = self._wallet_keypair(treasury_wallet)
         operations = [
-            ClaimClaimableBalance(balance_id=tranche.balance_id, source=owner.public_key)
-            for tranche in tranches
+            ClaimClaimableBalance(balance_id=tranche.balance_id, source=owner.public_key) for tranche in tranches
         ]
         return self._submit(
             owner,
             "CLAWBACK",
             operations,
             "clawback:"
-            + hashlib.sha256(
-                "|".join(sorted(tranche.idempotency_key for tranche in tranches)).encode()
-            ).hexdigest(),
+            + hashlib.sha256("|".join(sorted(tranche.idempotency_key for tranche in tranches)).encode()).hexdigest(),
         )
 
     def early_release_demo(self, treasury_wallet, tranche, new_unlock_ts, grace_s):
@@ -416,12 +426,12 @@ class HorizonGateway:
                 source=owner.public_key,
             ),
         ]
-        tx = self._submit(owner, "EARLY_RELEASE_DEMO", operations, f"early-release:{tranche.idempotency_key}:{new_unlock_ts}")
+        tx = self._submit(
+            owner, "EARLY_RELEASE_DEMO", operations, f"early-release:{tranche.idempotency_key}:{new_unlock_ts}"
+        )
         effects = self.server.effects().for_transaction(tx.hash).call()
         records = effects.get("_embedded", {}).get("records", [])
-        created = [
-            effect for effect in records if effect.get("type") == "claimable_balance_created"
-        ]
+        created = [effect for effect in records if effect.get("type") == "claimable_balance_created"]
         if len(created) != 1:
             raise StellarGatewayError("The new demo claimable balance could not be located.")
         return tx, created[0]["balance_id"]
@@ -450,19 +460,12 @@ class HorizonGateway:
         if Decimal(balance.get("amount", "0")) != Decimal(expected["amount"]):
             return False
         unlock_ts = int(expected["unlock_at"].timestamp())
-        claimant_map = {
-            entry.get("destination"): entry.get("predicate")
-            for entry in balance.get("claimants", [])
-        }
-        beneficiary_predicate = self._normalize_predicate(
-            claimant_map.get(expected["beneficiary"], {})
-        )
+        claimant_map = {entry.get("destination"): entry.get("predicate") for entry in balance.get("claimants", [])}
+        beneficiary_predicate = self._normalize_predicate(claimant_map.get(expected["beneficiary"], {}))
         org_predicate = self._normalize_predicate(claimant_map.get(expected["organization"], {}))
         grace_s = expected.get(
             "grace_s",
-            settings.RECLAIM_GRACE_MINUTES * 60
-            if settings.DEMO_MODE
-            else settings.RECLAIM_GRACE_DAYS * 86400,
+            settings.RECLAIM_GRACE_MINUTES * 60 if settings.DEMO_MODE else settings.RECLAIM_GRACE_DAYS * 86400,
         )
         return (
             len(claimant_map) == 2
@@ -480,12 +483,45 @@ class HorizonGateway:
     def _normalize_predicate(predicate):
         if isinstance(predicate, dict):
             return {
-                key: int(value) if key == "abs_before" else HorizonGateway._normalize_predicate(value)
+                key: (
+                    HorizonGateway._normalize_absolute_time(value)
+                    if key == "abs_before"
+                    else HorizonGateway._normalize_predicate(value)
+                )
                 for key, value in predicate.items()
+                if key != "abs_before_epoch"
             }
         if isinstance(predicate, list):
             return [HorizonGateway._normalize_predicate(value) for value in predicate]
         return predicate
 
+    @staticmethod
+    def _normalize_absolute_time(value):
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            parsed = datetime.fromisoformat(str(value))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=UTC)
+            return int(parsed.timestamp())
+
     def explorer_tx_url(self, tx_hash):
         return settings.EXPLORER_TX_URL.format(hash=tx_hash)
+
+    def health_check(self):
+        results = {}
+        for name, url in (
+            ("horizon", f"{settings.HORIZON_URL.rstrip('/')}/"),
+            ("friendbot", settings.FRIENDBOT_URL),
+        ):
+            try:
+                response = requests.get(url, timeout=5)
+            except requests.RequestException:
+                results[name] = "Unreachable"
+            else:
+                results[name] = (
+                    f"Reachable (HTTP {response.status_code})"
+                    if response.status_code < 500
+                    else f"Unavailable (HTTP {response.status_code})"
+                )
+        return results

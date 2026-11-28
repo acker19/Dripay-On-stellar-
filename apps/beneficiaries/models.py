@@ -19,11 +19,22 @@ class BeneficiaryProfile(models.Model):
     national_id_last4 = models.CharField(max_length=4, blank=True)
     national_id_hash = models.CharField(max_length=64, blank=True)
     wallet = models.ForeignKey(Wallet, null=True, blank=True, on_delete=models.PROTECT)
-    status = models.CharField(max_length=24, choices=[("APPLIED","Applied"),("NEEDS_REUPLOAD","Needs re-upload"),("APPROVED","Approved"),("REJECTED","Rejected"),("SUSPENDED","Suspended")], default="APPLIED")
+    status = models.CharField(
+        max_length=24,
+        choices=[
+            ("APPLIED", "Applied"),
+            ("NEEDS_REUPLOAD", "Needs re-upload"),
+            ("APPROVED", "Approved"),
+            ("REJECTED", "Rejected"),
+            ("SUSPENDED", "Suspended"),
+        ],
+        default="APPLIED",
+    )
     reviewed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     review_note = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
 
 class EvidenceFile(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -33,8 +44,10 @@ class EvidenceFile(models.Model):
     content_type = models.CharField(max_length=100)
     size_bytes = models.PositiveIntegerField()
     sha256 = models.CharField(max_length=64)
+    is_current = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
 
 class BankAccount(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
