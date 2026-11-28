@@ -28,10 +28,10 @@ except (TypeError, ValueError) as exc:
     raise ImproperlyConfigured("KEYVAULT_FERNET_KEY must be a valid Fernet key.") from exc
 if not WEBHOOK_SECRET:
     raise ImproperlyConfigured("WEBHOOK_SECRET must be configured in production.")
-persistent_media_root = env("MEDIA_ROOT", default="")
-if not persistent_media_root or not Path(persistent_media_root).is_absolute():
-    raise ImproperlyConfigured("Production requires MEDIA_ROOT on a persistent disk.")
-MEDIA_ROOT = Path(persistent_media_root)
+media_root = env("MEDIA_ROOT", default="")
+if not media_root or not Path(media_root).is_absolute():
+    raise ImproperlyConfigured("Production requires MEDIA_ROOT to be an absolute path.")
+MEDIA_ROOT = Path(media_root)
 MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 if not DEMO_MODE and not all(
     (

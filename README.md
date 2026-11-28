@@ -17,13 +17,12 @@ All wallet keys are custodial in this testnet demo. Production use requires a KM
 
 ## Local setup (Windows PowerShell)
 
-Use Python 3.12. Start the optional PostgreSQL service with `docker compose up -d db`, or set `DATABASE_URL=sqlite:///db.sqlite3` in `.env` for local SQLite.
+Use Python 3.12. SQLite and demo mode are the local defaults. Create an ignored `.env` only if you need to override local settings. Start the optional PostgreSQL service with `docker compose up -d db` if you want to test against PostgreSQL.
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt
-Copy-Item .env.example .env
 python manage.py migrate
 python manage.py seed_demo
 ```
@@ -84,9 +83,34 @@ python manage.py makemigrations --check --dry-run
 python manage.py check
 ```
 
-## Deployment
+## Deployment: Render Free demo
 
-`render.yaml` describes a Render Free web service, PostgreSQL, and shared secret group. The web start command runs the keeper loop beside Gunicorn because a separate worker and persistent disk are not available on the Free plan. Uploaded files use temporary storage and may be lost on restart or redeploy; scheduled releases may be delayed while the free web service is asleep. Configure HTTPS, PostgreSQL, Django/Fernet/webhook secrets, Stellar testnet credentials, and the correct host/CSRF origin before deploying.
+`render.yaml` creates a Free web service and Free PostgreSQL database. The web service has an ephemeral filesystem, so SQLite and uploaded files are not durable; the PostgreSQL database is where demo users and application data persist. Render Free Postgres is limited to 1 GB, has no backups, and expires 30 days after creation. Export the database before expiry, or use another managed PostgreSQL provider / paid database if the demo must last longer.
+
+The Blueprint runs these commands:
+
+**Build command**
+
+```sh
+pip install -r requirements.txt && python manage.py collectstatic --noinput
+```
+
+**Start command**
+
+```sh
+python manage.py migrate --noinput && python manage.py seed_demo && (python manage.py run_keeper &) && exec gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+```
+
+Migrations and the idempotent demo seeder run at service startup because Free services don't provide Shell or one-off jobs. The seeder makes sure the showcase logins exist after a restart; keep `KEYVAULT_FERNET_KEY` unchanged so stored demo wallet secrets remain decryptable. If setting it for the first time, generate one with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` and save it in Render's `dripay-shared-secrets` group. If the service already has a key, keep that value. The Blueprint generates `DJANGO_SECRET_KEY` and `WEBHOOK_SECRET`; no Stellar account keys are required in simulated demo mode. `run_keeper` runs beside Gunicorn in the single Free web service.
+
+**Showcase logins** (the password is intentionally public for this demo):
+
+- Platform admin: `platform@dripay.demo`
+- Organisation admin: `org@dripay.demo`
+- Student: `student1@dripay.demo`
+- Password: `Dripay123!`
+
+The Blueprint sets `DEMO_MODE=true`, so Stellar operations and payment integrations are simulated and no real funds move. Treat the platform-admin login as public; don't use this deployment for real users or funds. Free web services sleep after 15 minutes without traffic, so the first request can take about a minute and the keeper won't process scheduled releases while asleep. Uploaded files under `/tmp` can disappear after a restart or spin-down.
 
 ## Limitations and roadmap
 
