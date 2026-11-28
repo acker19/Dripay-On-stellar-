@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from cryptography.fernet import Fernet
 from django.core.exceptions import ImproperlyConfigured
 
@@ -26,8 +28,11 @@ except (TypeError, ValueError) as exc:
     raise ImproperlyConfigured("KEYVAULT_FERNET_KEY must be a valid Fernet key.") from exc
 if not WEBHOOK_SECRET:
     raise ImproperlyConfigured("WEBHOOK_SECRET must be configured in production.")
-if not USE_S3 or not all((AWS_STORAGE_BUCKET_NAME, AWS_S3_REGION_NAME, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY)):
-    raise ImproperlyConfigured("Production requires configured private S3-compatible media storage.")
+persistent_media_root = env("MEDIA_ROOT", default="")
+if not persistent_media_root or not Path(persistent_media_root).is_absolute():
+    raise ImproperlyConfigured("Production requires MEDIA_ROOT on a persistent disk.")
+MEDIA_ROOT = Path(persistent_media_root)
+MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 if not DEMO_MODE and not all(
     (
         ISSUER_PUBLIC,
