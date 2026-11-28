@@ -11,7 +11,7 @@
   {# Mobile sidebar (not used for beneficiaries, who get a bottom tab bar) #}
   {% if user.role != 'BENEFICIARY' %}
   <div x-cloak x-show="nav" class="fixed inset-0 z-[70] md:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
-    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" x-show="nav" x-transition.opacity @click="nav = false"></div>
+    <div class="absolute inset-0 bg-overlay/60 backdrop-blur-sm" x-show="nav" x-transition.opacity @click="nav = false"></div>
     <aside x-show="nav" x-transition:enter="transition duration-200 ease-out" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transition duration-150 ease-in" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full" class="relative flex h-full w-72 max-w-[85vw] flex-col border-r border-line bg-card">
       <button type="button" class="icon-btn absolute right-3 top-4" @click="nav = false" aria-label="Close navigation"><i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i></button>
       {% include "components/_sidebar.html" %}
@@ -53,12 +53,14 @@
         {% if unread_count %}<span class="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-danger ring-2 ring-bg"></span>{% endif %}
       </a>
 
+      {% include "components/_theme_toggle.html" %}
+
       <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
         <button type="button" class="flex items-center gap-2 rounded-full border border-line bg-raised py-1 pl-1 pr-2.5 transition hover:border-accent/50" @click="open = !open" :aria-expanded="open" aria-haspopup="menu" aria-label="Account menu">
           <span class="flex h-8 w-8 items-center justify-center rounded-full bg-accent/15 font-display text-xs font-bold text-accent">{{ user.initials }}</span>
           <i data-lucide="chevron-down" class="h-4 w-4 text-muted" aria-hidden="true"></i>
         </button>
-        <div x-cloak x-show="open" x-transition.origin.top.right class="card absolute right-0 top-12 z-50 w-64 p-2 shadow-2xl shadow-black/50" role="menu">
+        <div x-cloak x-show="open" x-transition.origin.top.right class="card absolute right-0 top-12 z-50 w-64 p-2 shadow-menu" role="menu">
           <div class="px-3 py-2">
             <p class="truncate text-sm font-semibold">{{ user.full_name }}</p>
             <p class="truncate text-xs text-muted">{{ user.email }}</p>
