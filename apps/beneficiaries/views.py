@@ -101,7 +101,7 @@ def dashboard(request):
 def tranche_fragment(request):
     profile = BeneficiaryProfile.objects.filter(user=request.user).first()
     context = _dashboard_context(profile)
-    return render(request, "me/_tranche_list.html", context)
+    return render(request, "fragments/tranche_list.html", context)
 
 
 def _dashboard_context(profile):

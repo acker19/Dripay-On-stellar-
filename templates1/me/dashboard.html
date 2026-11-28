@@ -2,21 +2,27 @@
 {% block breadcrumb %}My funding{% endblock %}
 {% block page_header %}
 <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-  <div><p class="eyebrow">Student dashboard</p><h1 class="mt-1 text-2xl font-semibold sm:text-3xl">Your funding, at a glance</h1><p class="mt-1 text-sm text-muted">Hi {{ user.first_name|default:"Ada" }}, here’s the latest on your award.</p></div>
-  <span class="inline-flex w-fit items-center gap-2 rounded-full border border-success/30 bg-success/10 px-3 py-1.5 text-xs font-medium text-success"><i data-lucide="badge-check" class="h-4 w-4" aria-hidden="true"></i>Verified sponsor</span>
+  <div><p class="eyebrow">Student dashboard</p><h1 class="mt-1 text-2xl font-semibold sm:text-3xl">Your funding, at a glance</h1><p class="mt-1 text-sm text-muted">Hi {{ user.full_name }}, here’s the latest on your award.</p></div>
+  <div class="flex flex-wrap items-center gap-2">
+    {% if profile and profile.wallet %}
+    <span class="inline-flex w-fit items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs font-medium text-accent">{{ profile.wallet.status }}</span>
+    {% if profile.wallet.status != 'TRUSTLINE_READY' and profile.wallet.secret_ciphertext %}
+    <form method="post" action="{% url 'retry_my_wallet' %}">{% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">Retry wallet setup</button></form>
+    {% endif %}
+    {% endif %}
+  </div>
 </div>
 {% endblock %}
 {% block content %}
 <section aria-label="Funding summary" class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-  {% include "components/_stat_card.html" with icon="wallet" label="Total allocated" value="₦4,800,000" sub="Across 4 tranches" %}
-  {% include "components/_stat_card.html" with icon="lock" label="Locked" value="₦2,400,000" tone="locked" sub="Next release 1 Oct 2027" %}
-  {% include "components/_stat_card.html" with icon="circle-check" label="Ready to claim" value="₦1,200,000" tone="success" sub="One tranche available" %}
-  {% include "components/_stat_card.html" with icon="landmark" label="Paid out" value="₦1,200,000" tone="paid" sub="Paid to your bank" %}
+  {% include "components/_stat_card.html" with icon="wallet" label="Total allocated" value=allocated_total|floatformat:2 unit="USDT" %}
+  {% include "components/_stat_card.html" with icon="lock" label="Locked" value=locked_total|floatformat:2 unit="USDT" tone="locked" %}
+  {% include "components/_stat_card.html" with icon="circle-check" label="Ready to claim" value=ready_total|floatformat:2 unit="USDT" tone="success" %}
+  {% include "components/_stat_card.html" with icon="landmark" label="Paid out" value=paid_out_total|floatformat:2 unit="USDT" tone="paid" %}
 </section>
 <section class="mt-8" aria-labelledby="tranches-heading">
-  <div class="mb-4 flex items-end justify-between gap-3"><div><p class="eyebrow">Award schedule</p><h2 id="tranches-heading" class="mt-1 font-display text-xl font-semibold">Your tranches</h2></div><a href="{% url 'tranche_fragment' %}" class="text-sm font-medium text-accent hover:underline">View all</a></div>
-  {# BACKEND: return beneficiary-scoped tranches only; fragment endpoint must enforce authorization on every poll. #}
-  <div id="tranche-list" hx-get="/me/fragments/tranches/" hx-trigger="every 10s" hx-swap="outerHTML" aria-live="polite">
+  <div class="mb-4 flex items-end justify-between gap-3"><div><p class="eyebrow">Award schedule</p><h2 id="tranches-heading" class="mt-1 font-display text-xl font-semibold">Your tranches</h2></div><a href="{% url 'tranche_fragment' %}" class="text-sm font-medium text-accent hover:underline">Refresh</a></div>
+  <div id="tranche-list" hx-get="{% url 'tranche_fragment' %}" hx-trigger="every 10s" hx-swap="outerHTML" aria-live="polite">
     {% include "fragments/tranche_list.html" %}
   </div>
 </section>
