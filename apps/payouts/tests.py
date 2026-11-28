@@ -1,7 +1,7 @@
-
 from datetime import timedelta
 from decimal import Decimal
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from uuid import uuid4
 
 from django.test import TestCase, override_settings
@@ -10,10 +10,10 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.beneficiaries.models import BankAccount, BeneficiaryProfile
 from apps.disbursements.models import Schedule, Tranche
-from apps.integrations.providers import get_fx_provider
+from apps.integrations.providers import PayoutProviderError, get_fx_provider
 from apps.organizations.models import Organization
 from apps.payouts.models import Payout, PayoutTranche
-from apps.payouts.services import add_bank_account, names_match, settle_pending_payouts
+from apps.payouts.services import add_bank_account, names_match, retry_pending_payouts, settle_pending_payouts
 from apps.treasury.models import LedgerEntry, StellarTx
 from apps.wallets.models import Wallet
 
@@ -135,7 +135,74 @@ class PayoutFlowTests(TestCase):
         self.assertEqual(receipt["Content-Type"], "application/pdf")
         receipt.close()
 
+        other_user = User.objects.create_user(
+            email="other-payout-student@example.test",
+            password="secret",
+            full_name="Other Student",
+            role="BENEFICIARY",
+        )
+        self.client.force_login(other_user)
+        self.assertEqual(self.client.get(f"/me/payouts/{payout.id}/receipt/").status_code, 404)
+
     def test_mock_name_enquiry_rejects_mismatch_and_allows_missing_middle_name(self):
         self.assertTrue(names_match("Taylor Alex Student", "Taylor Student"))
         with self.assertRaisesMessage(ValueError, "The bank account name does not match your legal name."):
             add_bank_account(self.profile, "999", "1234569999")
+
+    @patch("apps.payouts.services.get_payout_provider")
+    def test_ambiguous_payout_submission_retries_with_same_idempotency_key(self, get_provider):
+        provider = get_provider.return_value
+        provider.name_enquiry.return_value = self.user.full_name
+        provider.payout.side_effect = [
+            PayoutProviderError("Provider timed out."),
+            ("MOCK-RETRY", "PROCESSING"),
+        ]
+        request_key = str(uuid4())
+
+        self.client.post(
+            "/me/claim/",
+            {"bank_account": str(self.account.id), "request_key": request_key},
+        )
+        payout = Payout.objects.get(idempotency_key=request_key)
+        self.assertEqual(payout.status, "PENDING")
+        self.assertEqual(payout.submission_attempts, 1)
+        Payout.objects.filter(id=payout.id).update(next_attempt_at=timezone.now() - timedelta(seconds=1))
+
+        retry_pending_payouts()
+
+        payout.refresh_from_db()
+        self.assertEqual(payout.status, "PROCESSING")
+        self.assertEqual(payout.submission_attempts, 2)
+        self.assertEqual(payout.failure_reason, "")
+        self.assertEqual(
+            [call.kwargs["idempotency_key"] for call in provider.payout.call_args_list],
+            [request_key, request_key],
+        )
+
+    def test_definitive_payout_failure_reverses_the_hold_and_keeps_tranche_claimable(self):
+        failing_account = BankAccount.objects.create(
+            profile=self.profile,
+            bank_code="999",
+            bank_name="Mock Bank",
+            account_number="1234568888",
+            account_name=self.user.full_name,
+            verified_at=timezone.now(),
+        )
+
+        self.client.post(
+            "/me/claim/",
+            {"bank_account": str(failing_account.id), "request_key": str(uuid4())},
+        )
+
+        payout = Payout.objects.get()
+        self.tranche.refresh_from_db()
+        self.assertEqual(payout.status, "FAILED")
+        self.assertEqual(self.tranche.status, "READY_TO_CLAIM")
+        self.assertEqual(
+            LedgerEntry.objects.filter(ref_id=str(payout.id), kind="PAYOUT_HOLD").count(),
+            1,
+        )
+        self.assertEqual(
+            LedgerEntry.objects.filter(ref_id=str(payout.id), kind="PAYOUT_REVERSED").count(),
+            1,
+        )

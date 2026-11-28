@@ -1,6 +1,4 @@
-
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -27,7 +25,7 @@ def retry_my_wallet(request):
         wallet = organization.treasury_wallet
         destination = "org_vault"
     else:
-        return HttpResponseForbidden()
+        return render(request, "errors/404.html", status=404)
 
     wallet = get_object_or_404(Wallet, id=wallet.id)
     wallet = retry_wallet_setup(wallet)

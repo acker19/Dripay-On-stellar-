@@ -10,7 +10,7 @@ from django.utils import timezone
 from apps.audit.services import write_audit, write_system_audit
 from apps.core.money import ceil_to_7dp, round_money
 from apps.core.states import transition_tranche
-from apps.disbursements.models import Tranche, TrancheChainEvent
+from apps.disbursements.models import Schedule, Tranche, TrancheChainEvent
 from apps.integrations.providers import get_fx_provider, get_notifier
 from apps.stellar_gateway.base import StellarGatewayError
 from apps.stellar_gateway.factory import get_gateway
@@ -52,10 +52,14 @@ def lock_pending_tranches(schedule, request=None):
         .select_related("profile", "profile__wallet")
         .order_by("index", "profile_id")
     )
-    has_unverifiable_lock = Tranche.objects.filter(
-        schedule=schedule,
-        status="PENDING_LOCK",
-    ).exclude(balance_id="").exists()
+    has_unverifiable_lock = (
+        Tranche.objects.filter(
+            schedule=schedule,
+            status="PENDING_LOCK",
+        )
+        .exclude(balance_id="")
+        .exists()
+    )
     if has_unverifiable_lock:
         schedule.status = "PARTIAL"
         schedule.save(update_fields=["status", "updated_at"])
@@ -77,11 +81,7 @@ def lock_pending_tranches(schedule, request=None):
             tx, balance_ids = gateway.lock_tranches(
                 organization.treasury_wallet,
                 batch,
-                (
-                    settings.RECLAIM_GRACE_MINUTES * 60
-                    if settings.DEMO_MODE
-                    else settings.RECLAIM_GRACE_DAYS * 86400
-                ),
+                (settings.RECLAIM_GRACE_MINUTES * 60 if settings.DEMO_MODE else settings.RECLAIM_GRACE_DAYS * 86400),
             )
         except StellarGatewayError:
             logger.exception("Stellar lock batch failed for schedule %s", schedule.id)
@@ -126,6 +126,12 @@ def lock_pending_tranches(schedule, request=None):
                 tranche.balance_id = balance_id
                 tranche.lock_tx = tx
                 tranche.save(update_fields=["status", "balance_id", "lock_tx", "updated_at"])
+                write_system_audit(
+                    "TRANCHE_LOCKED",
+                    tranche,
+                    before={"status": "PENDING_LOCK"},
+                    after={"status": "LOCKED", "balance_id": balance_id, "tx_hash": tx.hash},
+                )
                 saved.append(tranche)
             _post_lock_entries(organization, saved, tx)
     schedule.status = "ACTIVE"
@@ -146,6 +152,16 @@ def retry_schedule_locks(schedule, request=None):
     schedule.status = "LOCKING"
     schedule.save(update_fields=["status", "updated_at"])
     return lock_pending_tranches(schedule, request)
+
+
+def lock_scheduled_tranches():
+    schedules = Schedule.objects.filter(status="LOCKING").select_related(
+        "organization", "organization__treasury_wallet"
+    )
+    for schedule in schedules.iterator():
+        success, reason = lock_pending_tranches(schedule)
+        if not success:
+            logger.warning("Locking schedule %s did not complete: %s", schedule.id, reason)
 
 
 def early_release_demo(schedule, tranche_id, request):
@@ -192,9 +208,7 @@ def early_release_demo(schedule, tranche_id, request):
         tranche.balance_id = new_balance_id
         tranche.unlock_at = new_unlock
         tranche.pending_early_release_at = None
-        tranche.save(
-            update_fields=["balance_id", "unlock_at", "pending_early_release_at", "updated_at"]
-        )
+        tranche.save(update_fields=["balance_id", "unlock_at", "pending_early_release_at", "updated_at"])
         write_audit(
             request,
             "EARLY_RELEASE_DEMO",
@@ -245,6 +259,11 @@ def clawback_tranche(schedule, tranche_id, reason, request):
             before={"status": "LOCKED"},
             after={"status": "CLAWED_BACK", "reason": reason},
         )
+    get_notifier().send_email(
+        tranche.profile.user,
+        "A scholarship tranche was returned to the sponsor",
+        f"Your sponsor revoked a future tranche. Reason: {reason}",
+    )
     return tranche
 
 
@@ -255,8 +274,10 @@ def reclaim_stale_tranche(schedule, tranche_id, request):
             schedule=schedule,
             status__in=["LOCKED", "UNLOCKED_CONVERTING"],
         )
-        grace = timedelta(minutes=settings.RECLAIM_GRACE_MINUTES) if settings.DEMO_MODE else timedelta(
-            days=settings.RECLAIM_GRACE_DAYS
+        grace = (
+            timedelta(minutes=settings.RECLAIM_GRACE_MINUTES)
+            if settings.DEMO_MODE
+            else timedelta(days=settings.RECLAIM_GRACE_DAYS)
         )
         if timezone.now() < tranche.unlock_at + grace:
             raise ValueError("The stale reclaim grace period has not elapsed.")
@@ -288,6 +309,11 @@ def reclaim_stale_tranche(schedule, tranche_id, request):
             before={"status": previous_status},
             after={"status": "CLAWED_BACK"},
         )
+    get_notifier().send_email(
+        tranche.profile.user,
+        "An expired scholarship tranche was returned to the sponsor",
+        "The sponsor reclaimed a tranche after its claim window expired.",
+    )
     return tranche
 
 
@@ -310,8 +336,7 @@ def release_due_tranches():
             )
             if (
                 tranche.status not in {"LOCKED", "UNLOCKED_CONVERTING"}
-                or tranche.unlock_at
-                > timezone.now() - timedelta(seconds=settings.CLAIM_BUFFER_SECONDS)
+                or tranche.unlock_at > timezone.now() - timedelta(seconds=settings.CLAIM_BUFFER_SECONDS)
                 or (tranche.next_attempt_at and tranche.next_attempt_at > timezone.now())
             ):
                 continue
@@ -459,7 +484,7 @@ def release_due_tranches():
             write_system_audit(
                 "TRANCHE_RELEASED",
                 tranche,
-                before={"status": "LOCKED"},
+                before={"status": "UNLOCKED_CONVERTING"},
                 after={"status": tranche.status, "ngn_credited": str(ngn_amount)},
             )
         notifier = get_notifier()

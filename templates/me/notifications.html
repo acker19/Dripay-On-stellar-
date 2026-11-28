@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap">
+  <h1>Notifications</h1>
+  <section class="card">
+    {% for notification in notifications %}
+      <article style="border-bottom:1px solid var(--border);padding:14px 0">
+        <p><strong>{{notification.subject}}</strong> · {{notification.channel}} · {{notification.created_at|date:"M d, Y H:i"}} WAT</p>
+        <p>{{notification.body}}</p>
+      </article>
+    {% empty %}
+      <p class="muted">You have no notifications yet.</p>
+    {% endfor %}
+  </section>
+</main>
+{% endblock %}

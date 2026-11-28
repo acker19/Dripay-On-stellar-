@@ -46,9 +46,7 @@ def calculate_locked_usdt(denomination, amount, rate, fx_buffer_pct=Decimal(0)):
         return locked, None
     if denomination != "NGN_EQUIVALENT":
         raise ValueError("Choose a supported denomination.")
-    target = ceil_to_7dp(
-        amount / Decimal(rate) * (Decimal(1) + Decimal(fx_buffer_pct) / Decimal(100))
-    )
+    target = ceil_to_7dp(amount / Decimal(rate) * (Decimal(1) + Decimal(fx_buffer_pct) / Decimal(100)))
     return target, amount
 
 

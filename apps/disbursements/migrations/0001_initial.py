@@ -110,9 +110,7 @@ class Migration(migrations.Migration):
                 ("unlock_at", models.DateTimeField()),
                 (
                     "ngn_target",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=18, null=True
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=18, null=True),
                 ),
                 ("usdt_locked", models.DecimalField(decimal_places=7, max_digits=24)),
                 ("balance_id", models.CharField(blank=True, max_length=64)),

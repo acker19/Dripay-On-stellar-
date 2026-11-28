@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load dripay_time %}
+{% block content %}
+<main class="wrap">
+  <h1>Tranche details</h1>
+  <section class="card">
+    <p>Sponsor: {{tranche.schedule.organization.name}} {% if tranche.schedule.organization.verified_badge %}<span class="pill">Verified</span>{% endif %}</p>
+    <p>Amount locked: {{tranche.usdt_locked}} USDT</p>
+    <p>Unlock time: {{tranche.unlock_at|date:"M d, Y H:i"}} WAT {% if tranche.status == "LOCKED" %}· <span class="mono">{{tranche.unlock_at|countdown}}</span>{% endif %}</p>
+    <p>Status: {{tranche.status}}</p>
+    {% if tranche.ngn_credited %}<p>NGN released: {{tranche.ngn_credited}}</p>{% endif %}
+    {% if tranche.needs_attention %}<p class="locked">This tranche needs sponsor attention.</p>{% endif %}
+    {% if tranche.lock_tx %}<p><a class="mono" href="{{tranche.lock_tx.explorer_url}}" target="_blank" rel="noopener">Verify lock on Stellar ↗</a></p>{% endif %}
+    {% if tranche.release_tx %}<p><a class="mono" href="{{tranche.release_tx.explorer_url}}" target="_blank" rel="noopener">Verify release on Stellar ↗</a></p>{% endif %}
+  </section>
+</main>
+{% endblock %}

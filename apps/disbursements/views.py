@@ -20,18 +20,24 @@ from apps.organizations.models import Organization
 
 
 def org_for(user):
+    if not user.is_authenticated or user.role != "ORG_ADMIN":
+        return None
     return Organization.objects.filter(admin=user).first()
+
 
 @login_required
 def new_schedule(request):
     org = org_for(request.user)
     if not org:
-        return render(request,"errors/404.html",status=404)
+        return render(request, "errors/404.html", status=404)
     if org.kyb_status != "VERIFIED" or not org.treasury_wallet:
         return render(
             request,
             "org/schedule_new.html",
-            {"form": ScheduleCreateForm(organization=org), "error": "Complete organisation verification and wallet setup before creating a schedule."},
+            {
+                "form": ScheduleCreateForm(organization=org),
+                "error": "Complete organisation verification and wallet setup before creating a schedule.",
+            },
             status=400,
         )
     form = ScheduleCreateForm(request.POST or None, organization=org)
@@ -97,14 +103,15 @@ def new_schedule(request):
         success, error = lock_pending_tranches(schedule, request)
         if not success:
             request.session["schedule_error"] = error
-        return redirect("schedule_detail",schedule_id=schedule.id)
+        return redirect("schedule_detail", schedule_id=schedule.id)
     return render(request, "org/schedule_new.html", {"form": form})
+
 
 @login_required
 def schedule_detail(request, schedule_id):
-    org=org_for(request.user)
-    schedule=get_object_or_404(Schedule,id=schedule_id,organization=org)
-    tranches=Tranche.objects.filter(schedule=schedule).select_related("profile")
+    org = org_for(request.user)
+    schedule = get_object_or_404(Schedule, id=schedule_id, organization=org)
+    tranches = Tranche.objects.filter(schedule=schedule).select_related("profile")
     error = request.session.pop("schedule_error", "")
     if request.method == "POST" and request.POST.get("action") == "retry_locks":
         success, error = retry_schedule_locks(schedule, request)
@@ -117,9 +124,7 @@ def schedule_detail(request, schedule_id):
         try:
             if action == "release_now" and settings.DEMO_MODE:
                 early_release_demo(schedule, tranche_id, request)
-                request.session["schedule_notice"] = (
-                    "Demo shortcut used. Stellar enforces unlock times in production."
-                )
+                request.session["schedule_notice"] = "Demo shortcut used. Stellar enforces unlock times in production."
             elif action == "clawback":
                 clawback_tranche(schedule, tranche_id, request.POST.get("reason", ""), request)
                 request.session["schedule_notice"] = "Tranche clawed back to the treasury."
@@ -132,7 +137,7 @@ def schedule_detail(request, schedule_id):
             return render(request, "errors/404.html", status=404)
         except ValueError as exc:
             request.session["schedule_error"] = str(exc)
-        return redirect("schedule_detail",schedule_id=schedule.id)
+        return redirect("schedule_detail", schedule_id=schedule.id)
     return render(
         request,
         "org/schedule_detail.html",
@@ -145,6 +150,7 @@ def schedule_detail(request, schedule_id):
         },
     )
 
-def public_verify(request,tranche_id):
-    tranche=get_object_or_404(Tranche,id=tranche_id)
-    return render(request,"verify.html",{"tranche":tranche})
+
+def public_verify(request, tranche_id):
+    tranche = get_object_or_404(Tranche, id=tranche_id)
+    return render(request, "verify.html", {"tranche": tranche})

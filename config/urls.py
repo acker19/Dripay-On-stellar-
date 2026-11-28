@@ -33,14 +33,16 @@ from apps.wallets import views as wallet_views
 def landing(request):
     return render(request, "landing.html")
 
+
 def health(request):
     return JsonResponse(
         {
             "status": "ok",
             "network": settings.STELLAR_NETWORK,
-            "gateway": "simulated" if settings.DEMO_MODE else "unavailable",
+            "gateway": "simulated" if settings.DEMO_MODE else "testnet",
         }
     )
+
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -57,6 +59,7 @@ urlpatterns = [
     path("org/", org_views.org_home, name="org_home"),
     path("org/vault/", org_views.org_vault, name="org_vault"),
     path("org/ledger/", org_views.org_ledger, name="org_ledger"),
+    path("org/fragments/ledger/", org_views.org_ledger_fragment, name="org_ledger_fragment"),
     path("org/beneficiaries/", org_views.org_beneficiaries, name="org_beneficiaries"),
     path("org/applications/", org_views.applications, name="applications"),
     path("org/schedules/", org_views.org_schedules, name="org_schedules"),
@@ -66,9 +69,12 @@ urlpatterns = [
     path("org/schedules/new/", schedule_views.new_schedule, name="new_schedule"),
     path("org/schedules/<uuid:schedule_id>/", schedule_views.schedule_detail, name="schedule_detail"),
     path("apply/<slug:slug>/", ben_views.apply, name="apply"),
+    path("me/reupload/", ben_views.reupload_award_letter, name="reupload_award_letter"),
     path("evidence/<uuid:evidence_id>/", ben_views.evidence_download, name="evidence_download"),
     path("kyb-documents/<uuid:kyb_id>/", ben_views.kyb_document_download, name="kyb_document_download"),
     path("me/", ben_views.dashboard, name="me_dashboard"),
+    path("me/tranches/<uuid:tranche_id>/", ben_views.tranche_detail, name="tranche_detail"),
+    path("me/notifications/", ben_views.notifications, name="notifications"),
     path("me/wallet/retry/", wallet_views.retry_my_wallet, name="retry_my_wallet"),
     path("me/fragments/tranches/", ben_views.tranche_fragment, name="tranche_fragment"),
     path("me/claim/", payout_views.claim, name="claim"),

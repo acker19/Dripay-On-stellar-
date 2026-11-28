@@ -15,9 +15,12 @@ class Payout(models.Model):
     provider_reference = models.CharField(max_length=80, blank=True)
     session_id = models.CharField(max_length=80, blank=True)
     failure_reason = models.TextField(blank=True)
+    submission_attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField(null=True, blank=True)
     receipt_pdf = models.FileField(upload_to="receipts/", null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
 
 class PayoutTranche(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

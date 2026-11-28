@@ -7,6 +7,9 @@
       <div class="card"><h3>Sponsor</h3>{{profile.organization.name}} {% if profile.organization.verified_badge %}<span class="pill">Verified</span>{% endif %}<p>Status: {{profile.status}}</p></div>
       <div class="card"><h3>Overview</h3><p>Allocated: {{allocated_total}} USDT</p><p>Locked: {{locked_total}} USDT</p><p>Ready to claim: {{ready_total}} NGN</p><p>Paid to bank: {{paid_out_total}} NGN</p></div>
     </div>
+    {% if profile.status == "NEEDS_REUPLOAD" %}
+      <div class="card" style="margin-top:18px"><h3>Document needs attention</h3><p>{{profile.review_note}}</p><a class="btn" href="{% url 'reupload_award_letter' %}">Replace award letter</a></div>
+    {% endif %}
     {% if profile.wallet %}
       <div class="card" style="margin-top:18px">
         <h3>Stellar wallet</h3>
@@ -20,7 +23,7 @@
     <div class="card" style="margin-top:24px" id="tranche-list" hx-get="/me/fragments/tranches/" hx-trigger="every 10s" hx-swap="innerHTML">
       {% include "me/_tranche_list.html" %}
     </div>
-    <p><a href="/me/bank/">Manage bank accounts</a> · <a href="/me/payouts/">Payout history</a></p>
+    <p><a href="/me/bank/">Manage bank accounts</a> · <a href="/me/payouts/">Payout history</a> · <a href="{% url 'notifications' %}">Notifications</a></p>
   {% else %}
     <div class="card"><p class="muted">This account has no scholarship application yet.</p><a class="btn" href="/org/">Browse sponsor portal</a></div>
   {% endif %}

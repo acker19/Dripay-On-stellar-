@@ -3,12 +3,8 @@
 <main class="wrap">
   <h1>Treasury ledger</h1>
   <p><a class="btn secondary" href="?format=csv">Export CSV</a></p>
-  <div class="card">
-    {% for entry in entries %}
-      <p>{{entry.created_at|date:"M d, Y H:i"}} WAT · {{entry.kind}} · {{entry.amount}} {{entry.currency}} · {{entry.memo}} {% if entry.tx_hash %}<span class="mono">{{entry.tx_hash}}</span>{% endif %}</p>
-    {% empty %}
-      <p class="muted">No ledger entries yet.</p>
-    {% endfor %}
+  <div class="card" id="ledger-entries" hx-get="{% url 'org_ledger_fragment' %}" hx-trigger="every 10s" hx-swap="innerHTML">
+    {% include "org/_ledger_entries.html" %}
   </div>
 </main>
 {% endblock %}

@@ -1,13 +1,18 @@
+import logging
 from decimal import ROUND_DOWN, Decimal, InvalidOperation
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
+from apps.audit.services import write_system_audit
 from apps.integrations.providers import get_deposit_provider, get_fx_provider
 from apps.organizations.models import Organization
+from apps.stellar_gateway.base import StellarGatewayError
 from apps.stellar_gateway.factory import get_gateway
 from apps.treasury.models import Conversion, Deposit, LedgerEntry
+
+logger = logging.getLogger(__name__)
 
 
 def process_mock_deposit(payload):
@@ -103,9 +108,29 @@ def process_mock_deposit(payload):
             )
             deposit.status = "CONVERTED"
             deposit.save(update_fields=["status", "updated_at"])
+            write_system_audit(
+                "DEPOSIT_CONVERTED",
+                deposit,
+                after={"amount_ngn": str(amount), "amount_usdt": str(conversion.amount_out)},
+            )
     return deposit
 
 
 def handle_deposit_webhook(raw_payload, signature):
     payload = get_deposit_provider().parse_webhook(raw_payload, signature)
     return process_mock_deposit(payload)
+
+
+def retry_pending_deposits():
+    pending = Deposit.objects.filter(status="PENDING", confirmed_at__isnull=False).select_related("organization")
+    for deposit in pending.iterator():
+        try:
+            process_mock_deposit(
+                {
+                    "organization_id": str(deposit.organization_id),
+                    "reference": deposit.reference,
+                    "amount_ngn": str(deposit.amount_ngn),
+                }
+            )
+        except StellarGatewayError:
+            logger.exception("Could not resume Stellar mint for deposit %s", deposit.reference)

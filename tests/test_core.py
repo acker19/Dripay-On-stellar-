@@ -33,13 +33,13 @@ class CoreTests(TestCase):
         self.assertEqual(ceil_to_7dp(Decimal("1.00000001")), Decimal("1.0000001"))
 
     def test_wat_conversion(self):
-        wat = datetime(2027,10,1,9,0)
+        wat = datetime(2027, 10, 1, 9, 0)
         utc = wat_to_utc(wat)
         self.assertEqual(int(utc.timestamp()), 1822377600)
 
     def test_tranche_state_transition(self):
         t = Tranche(status="PENDING_LOCK")
-        transition_tranche(t,"LOCKED")
-        self.assertEqual(t.status,"LOCKED")
+        transition_tranche(t, "LOCKED")
+        self.assertEqual(t.status, "LOCKED")
         with self.assertRaises(ValueError):
-            transition_tranche(t,"CLAIMED_TO_BANK")
+            transition_tranche(t, "CLAIMED_TO_BANK")

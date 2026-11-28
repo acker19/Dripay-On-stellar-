@@ -16,7 +16,31 @@
 </head>
 <body>
   <div class="banner">Testnet. No real money. Naira rails simulated. <span class="pill">Simulated</span></div>
-  <header><nav><a class="brand" href="/"><span class="brand-mark">d</span><span>dripay<span class="brand-dot">.</span></span></a><div class="nav-links">{% if user.is_authenticated %}{% if user.role == "ORG_ADMIN" %}<a href="/org/">Dashboard</a><a href="/org/vault/">Fund vault</a><a href="/org/applications/">Applications</a><a href="/org/beneficiaries/">Beneficiaries</a><a href="/org/schedules/">Schedules</a><a href="/org/ledger/">Ledger</a><a href="/org/portal/">Student portal</a><a href="/org/kyb/">Verification</a>{% elif user.role == "BENEFICIARY" %}<a href="/me/">Dashboard</a><a href="/me/claim/">Claim to bank</a><a href="/me/bank/">Bank accounts</a><a href="/me/payouts/">Payout history</a>{% elif user.role == "PLATFORM_ADMIN" %}<a href="/platform/kyb/">KYB review</a><a href="/platform/orgs/">Organisations</a><a href="/platform/demo/">Demo tools</a><a href="/platform/health/">Health</a><a href="/dev/outbox/">Outbox</a><a href="/admin/">Admin</a>{% endif %}{% else %}<a href="/org/">For sponsors</a><a href="/me/">For students</a>{% endif %}</div><div class="nav-actions">{% if user.is_authenticated %}<a href="/logout/">Sign out ↗</a>{% else %}<a href="/login/">Sign in</a><a class="nav-cta" href="/signup/org/">Create account ↗</a>{% endif %}</div></nav></header>
+  <header>
+    <nav>
+      <a class="brand" href="/"><span class="brand-mark">d</span><span>dripay<span class="brand-dot">.</span></span></a>
+      <div class="nav-links">
+        {% if user.is_authenticated %}
+          {% if user.role == "ORG_ADMIN" %}
+            <a href="/org/">Dashboard</a><a href="/org/vault/">Fund vault</a><a href="/org/applications/">Applications</a><a href="/org/beneficiaries/">Beneficiaries</a><a href="/org/schedules/">Schedules</a><a href="/org/ledger/">Ledger</a><a href="/org/portal/">Student portal</a><a href="/org/kyb/">Verification</a>
+          {% elif user.role == "BENEFICIARY" %}
+            <a href="/me/">Dashboard</a><a href="/me/claim/">Claim to bank</a><a href="/me/bank/">Bank accounts</a><a href="/me/payouts/">Payout history</a>
+          {% elif user.role == "PLATFORM_ADMIN" %}
+            <a href="/platform/kyb/">KYB review</a><a href="/platform/orgs/">Organisations</a><a href="/platform/demo/">Demo tools</a><a href="/platform/health/">Health</a><a href="/dev/outbox/">Outbox</a><a href="/admin/">Admin</a>
+          {% endif %}
+        {% else %}
+          <a href="/org/">For sponsors</a><a href="/me/">For students</a>
+        {% endif %}
+      </div>
+      <div class="nav-actions">
+        {% if user.is_authenticated %}
+          <form method="post" action="/logout/">{% csrf_token %}<button type="submit" class="nav-cta">Sign out ↗</button></form>
+        {% else %}
+          <a href="/login/">Sign in</a><a class="nav-cta" href="/signup/org/">Create account ↗</a>
+        {% endif %}
+      </div>
+    </nav>
+  </header>
   {% block content %}{% endblock %}
 </body>
 </html>

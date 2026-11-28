@@ -1,12 +1,13 @@
-
 from unittest.mock import patch
 
 from django.test import SimpleTestCase, TestCase, override_settings
 
+from apps.accounts.models import User
+from apps.organizations.models import Organization
 from apps.stellar_gateway.base import StellarGatewayError
 from apps.wallets.key_vault import LocalFernetVault
 from apps.wallets.models import Wallet
-from apps.wallets.services import retry_wallet_setup
+from apps.wallets.services import provision_organization_wallet, retry_wallet_setup
 
 
 class KeyVaultTests(SimpleTestCase):
@@ -38,3 +39,19 @@ class WalletRetryTests(TestCase):
         self.assertEqual(wallet.status, "FAILED")
         self.assertEqual(wallet.last_error, "Horizon unavailable.")
 
+    @patch("apps.wallets.services.provision_wallet")
+    def test_provisioned_treasury_is_set_on_original_organization(self, provision_wallet):
+        admin = User.objects.create_user(email="org@example.com", password="test-pass")
+        organization = Organization.objects.create(
+            name="Example Scholarship Board",
+            slug="example-scholarship-board",
+            type="SCHOLARSHIP_BOARD",
+            admin=admin,
+        )
+        wallet = Wallet.objects.create(owner_type="ORG_TREASURY", public_key="G" + "A" * 55)
+        provision_wallet.return_value = wallet
+
+        result = provision_organization_wallet(organization)
+
+        self.assertEqual(result, wallet)
+        self.assertEqual(organization.treasury_wallet_id, wallet.id)

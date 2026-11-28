@@ -45,9 +45,10 @@ class FakeGateway:
         )
 
     def lock_tranches(self, treasury_wallet, tranches, grace_s):
-        batch_key = "lock:" + hashlib.sha256(
-            "|".join(sorted(tranche.idempotency_key for tranche in tranches)).encode()
-        ).hexdigest()
+        batch_key = (
+            "lock:"
+            + hashlib.sha256("|".join(sorted(tranche.idempotency_key for tranche in tranches)).encode()).hexdigest()
+        )
         tx = self._tx(
             "LOCK_BATCH",
             batch_key,
@@ -57,13 +58,20 @@ class FakeGateway:
             balances[str(t.id)] = f"cb-{tx.hash}-{t.index}"
         return tx, balances
 
-    def claim_and_convert(self, beneficiary_wallet, tranche, usdt_to_platform, usdt_excess_to_org):
+    def claim_and_convert(
+        self,
+        beneficiary_wallet,
+        tranche,
+        usdt_to_platform,
+        usdt_excess_to_org,
+        idempotency_key=None,
+    ):
         unlock = tranche.unlock_at
         if unlock.tzinfo is None:
             unlock = unlock.replace(tzinfo=UTC)
         if datetime.now(UTC) < unlock:
             raise ValueError("Claimable balance cannot be claimed before unlock")
-        return self._tx("CLAIM_CONVERT", f"release:{tranche.idempotency_key}")
+        return self._tx("CLAIM_CONVERT", idempotency_key or f"release:{tranche.idempotency_key}")
 
     def clawback(self, treasury_wallet, tranches):
         now = datetime.now(UTC)
@@ -72,9 +80,7 @@ class FakeGateway:
         return self._tx(
             "CLAWBACK",
             "clawback:"
-            + hashlib.sha256(
-                "|".join(sorted(tranche.idempotency_key for tranche in tranches)).encode()
-            ).hexdigest(),
+            + hashlib.sha256("|".join(sorted(tranche.idempotency_key for tranche in tranches)).encode()).hexdigest(),
         )
 
     def early_release_demo(self, treasury_wallet, tranche, new_unlock_ts, grace_s):
@@ -85,8 +91,10 @@ class FakeGateway:
         return tx, f"cb-{tx.hash}-{tranche.index}"
 
     def reclaim_stale(self, treasury_wallet, tranche):
-        grace = timedelta(minutes=settings.RECLAIM_GRACE_MINUTES) if settings.DEMO_MODE else timedelta(
-            days=settings.RECLAIM_GRACE_DAYS
+        grace = (
+            timedelta(minutes=settings.RECLAIM_GRACE_MINUTES)
+            if settings.DEMO_MODE
+            else timedelta(days=settings.RECLAIM_GRACE_DAYS)
         )
         if datetime.now(UTC) < tranche.unlock_at.replace(tzinfo=tranche.unlock_at.tzinfo or UTC) + grace:
             raise ValueError("A tranche cannot be reclaimed before its grace period")
@@ -102,3 +110,6 @@ class FakeGateway:
         from django.conf import settings
 
         return settings.EXPLORER_TX_URL.format(hash=tx_hash)
+
+    def health_check(self):
+        return {"horizon": "Simulated (no network call)", "friendbot": "Simulated (no network call)"}

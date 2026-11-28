@@ -1,4 +1,3 @@
-
 from datetime import datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
@@ -14,7 +13,13 @@ from apps.beneficiaries.models import BeneficiaryProfile
 from apps.core.models import NotificationLog
 from apps.disbursements.models import Schedule, Tranche
 from apps.disbursements.planner import calculate_locked_usdt, plan_unlock_times
-from apps.disbursements.services import early_release_demo, release_due_tranches
+from apps.disbursements.services import (
+    early_release_demo,
+    lock_pending_tranches,
+    lock_scheduled_tranches,
+    release_due_tranches,
+    retry_schedule_locks,
+)
 from apps.integrations.providers import get_fx_provider
 from apps.organizations.models import Organization
 from apps.stellar_gateway.base import StellarGatewayError
@@ -173,6 +178,87 @@ class ScheduleCreationTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(schedule.status, "FAILED")
         self.assertEqual(Tranche.objects.filter(schedule=schedule, status="PENDING_LOCK").count(), 1)
+
+    @override_settings(DEMO_MODE=True)
+    def test_keeper_locks_pending_schedule(self):
+        schedule = Schedule.objects.create(
+            organization=self.organization,
+            mode="ONE_TIME",
+            denomination="FIXED_USDT",
+            amount_per_tranche=Decimal(10),
+            frequency="DEMO_MINUTE",
+            start_at=timezone.now() + timedelta(minutes=2),
+            cycles=1,
+            status="LOCKING",
+            created_by=self.admin,
+        )
+        tranche = Tranche.objects.create(
+            schedule=schedule,
+            profile=self.profile,
+            index=0,
+            unlock_at=schedule.start_at,
+            usdt_locked=Decimal(10),
+            idempotency_key=f"{schedule.id}:{self.profile.id}:0",
+        )
+
+        lock_scheduled_tranches()
+
+        schedule.refresh_from_db()
+        tranche.refresh_from_db()
+        self.assertEqual(schedule.status, "ACTIVE")
+        self.assertEqual(tranche.status, "LOCKED")
+
+    @override_settings(DEMO_MODE=True)
+    @patch("apps.disbursements.services.get_gateway")
+    def test_batch_lock_failure_resumes_only_pending_tranches(self, get_gateway):
+        schedule = Schedule.objects.create(
+            organization=self.organization,
+            mode="ONE_TIME",
+            denomination="FIXED_USDT",
+            amount_per_tranche=Decimal(1),
+            frequency="ONE_TIME",
+            start_at=timezone.now() + timedelta(minutes=2),
+            cycles=1,
+            status="LOCKING",
+            created_by=self.admin,
+        )
+        tranches = [
+            Tranche(
+                schedule=schedule,
+                profile=self.profile,
+                index=index,
+                unlock_at=schedule.start_at,
+                usdt_locked=Decimal(1),
+                idempotency_key=f"{schedule.id}:{self.profile.id}:{index}",
+            )
+            for index in range(51)
+        ]
+        Tranche.objects.bulk_create(tranches)
+        gateway = FakeGateway()
+        real_lock = gateway.lock_tranches
+        call_count = 0
+
+        def lock_with_mid_batch_failure(treasury_wallet, batch, grace_s):
+            nonlocal call_count
+            call_count += 1
+            if call_count == 2:
+                raise StellarGatewayError("Transient batch failure.")
+            return real_lock(treasury_wallet, batch, grace_s)
+
+        gateway.lock_tranches = lock_with_mid_batch_failure
+        get_gateway.return_value = gateway
+
+        success, _ = lock_pending_tranches(schedule)
+        self.assertFalse(success)
+        self.assertEqual(Tranche.objects.filter(schedule=schedule, status="LOCKED").count(), 50)
+        self.assertEqual(Tranche.objects.filter(schedule=schedule, status="PENDING_LOCK").count(), 1)
+
+        success, _ = retry_schedule_locks(schedule)
+
+        self.assertTrue(success)
+        self.assertEqual(call_count, 3)
+        self.assertEqual(Tranche.objects.filter(schedule=schedule, status="LOCKED").count(), 51)
+        self.assertEqual(LedgerEntry.objects.filter(kind="LOCK", ref_type="Tranche").count(), 51)
 
 
 class KeeperReleaseTests(TestCase):

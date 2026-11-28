@@ -27,7 +27,14 @@ class User(AbstractUser):
     email = models.EmailField(unique=True)
     full_name = models.CharField(max_length=160)
     phone = models.CharField(max_length=32, blank=True)
-    role = models.CharField(max_length=24, choices=[("PLATFORM_ADMIN","Platform admin"),("ORG_ADMIN","Organisation admin"),("BENEFICIARY","Beneficiary")])
+    role = models.CharField(
+        max_length=24,
+        choices=[
+            ("PLATFORM_ADMIN", "Platform admin"),
+            ("ORG_ADMIN", "Organisation admin"),
+            ("BENEFICIARY", "Beneficiary"),
+        ],
+    )
     email_verified_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

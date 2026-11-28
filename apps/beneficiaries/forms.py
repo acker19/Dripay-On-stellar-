@@ -22,6 +22,21 @@ ALLOWED_UPLOADS = {
 }
 
 
+def validate_award_letter(upload):
+    if upload.size > 5 * 1024 * 1024:
+        raise ValidationError("The award letter must be no larger than 5 MB.")
+    extension = Path(upload.name).suffix.lower()
+    allowed = ALLOWED_UPLOADS.get(extension)
+    if not allowed or upload.content_type != allowed[0]:
+        raise ValidationError("Upload a PDF, PNG, or JPG file.")
+    upload.seek(0)
+    header = upload.read(16)
+    upload.seek(0)
+    if not any(header.startswith(magic) for magic in allowed[1]):
+        raise ValidationError("The uploaded file contents do not match its file type.")
+    return upload
+
+
 class BeneficiaryApplicationForm(forms.Form):
     legal_name = forms.CharField(max_length=160, label="Full legal name")
     email = forms.EmailField()
@@ -68,16 +83,11 @@ class BeneficiaryApplicationForm(forms.Form):
         return number
 
     def clean_award_letter(self):
-        upload = self.cleaned_data["award_letter"]
-        if upload.size > 5 * 1024 * 1024:
-            raise ValidationError("The award letter must be no larger than 5 MB.")
-        extension = Path(upload.name).suffix.lower()
-        allowed = ALLOWED_UPLOADS.get(extension)
-        if not allowed or upload.content_type != allowed[0]:
-            raise ValidationError("Upload a PDF, PNG, or JPG file.")
-        upload.seek(0)
-        header = upload.read(16)
-        upload.seek(0)
-        if not any(header.startswith(magic) for magic in allowed[1]):
-            raise ValidationError("The uploaded file contents do not match its file type.")
-        return upload
+        return validate_award_letter(self.cleaned_data["award_letter"])
+
+
+class AwardLetterUploadForm(forms.Form):
+    award_letter = forms.FileField(label="Upload a replacement award letter")
+
+    def clean_award_letter(self):
+        return validate_award_letter(self.cleaned_data["award_letter"])

@@ -2,6 +2,7 @@ import csv
 from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required
+from django.db.models import Prefetch
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -9,10 +10,10 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from apps.audit.services import write_audit
-from apps.beneficiaries.models import BeneficiaryProfile
+from apps.beneficiaries.models import BeneficiaryProfile, EvidenceFile
 from apps.core.money import round_money
 from apps.disbursements.models import Schedule, Tranche
-from apps.integrations.providers import get_deposit_provider, get_kyb_provider
+from apps.integrations.providers import get_deposit_provider, get_kyb_provider, get_notifier
 from apps.organizations.forms import OrganizationKybForm, PortalConfigForm
 from apps.organizations.models import Organization, OrganizationKyb, PortalConfig
 from apps.stellar_gateway.base import StellarGatewayError
@@ -22,13 +23,30 @@ from apps.wallets.services import provision_organization_wallet
 
 
 def get_org(user):
+    if not user.is_authenticated or user.role != "ORG_ADMIN":
+        return None
     return Organization.objects.filter(admin=user).first()
+
+
+def _application_profiles(organization):
+    return (
+        BeneficiaryProfile.objects.filter(organization=organization)
+        .order_by("-created_at")
+        .prefetch_related(
+            Prefetch(
+                "evidencefile_set",
+                queryset=EvidenceFile.objects.filter(kind="AWARD_LETTER", is_current=True),
+                to_attr="current_award_letters",
+            )
+        )
+    )
+
 
 @login_required
 def org_home(request):
     org = get_org(request.user)
     if not org:
-        return render(request,"errors/404.html",status=404)
+        return render(request, "errors/404.html", status=404)
     account_key = f"org:{org.id}:usdt"
     vault_usdt = sum(
         LedgerEntry.objects.filter(account_key=account_key, currency="USDT").values_list("amount", flat=True),
@@ -48,7 +66,9 @@ def org_home(request):
                 schedule__organization=org,
                 status="LOCKED",
                 unlock_at__gt=timezone.now(),
-            ).order_by("unlock_at").first(),
+            )
+            .order_by("unlock_at")
+            .first(),
             "attention_count": Tranche.objects.filter(
                 schedule__organization=org,
                 needs_attention=True,
@@ -57,13 +77,15 @@ def org_home(request):
         },
     )
 
+
 @login_required
 def org_vault(request):
     org = get_org(request.user)
     if not org:
-        return render(request,"errors/404.html",status=404)
+        return render(request, "errors/404.html", status=404)
     if request.method == "POST":
         from decimal import Decimal
+
         try:
             amount = Decimal(request.POST.get("amount", "1000000"))
             payload, signature = get_deposit_provider().build_mock_webhook(org, amount)
@@ -126,9 +148,7 @@ def org_ledger(request):
     org = get_org(request.user)
     if not org:
         return render(request, "errors/404.html", status=404)
-    entries = LedgerEntry.objects.filter(
-        account_key__startswith=f"org:{org.id}:"
-    ).order_by("-created_at")
+    entries = LedgerEntry.objects.filter(account_key__startswith=f"org:{org.id}:").order_by("-created_at")
     if request.GET.get("format") == "csv":
         response = HttpResponse(content_type="text/csv")
         response["Content-Disposition"] = f'attachment; filename="dripay-ledger-{org.id}.csv"'
@@ -150,6 +170,15 @@ def org_ledger(request):
     return render(request, "org/ledger.html", {"entries": entries})
 
 
+@login_required
+def org_ledger_fragment(request):
+    org = get_org(request.user)
+    if not org:
+        return render(request, "errors/404.html", status=404)
+    entries = LedgerEntry.objects.filter(account_key__startswith=f"org:{org.id}:").order_by("-created_at")
+    return render(request, "org/_ledger_entries.html", {"entries": entries})
+
+
 @csrf_exempt
 @require_POST
 def mock_deposit_webhook(request):
@@ -162,30 +191,41 @@ def mock_deposit_webhook(request):
         return JsonResponse({"error": str(exc)}, status=503)
     return JsonResponse({"deposit_id": str(deposit.id), "status": deposit.status})
 
+
 @login_required
 def applications(request):
     org = get_org(request.user)
     if not org:
-        return render(request,"errors/404.html",status=404)
+        return render(request, "errors/404.html", status=404)
     if request.method == "POST":
         profile = get_object_or_404(BeneficiaryProfile, id=request.POST["profile"], organization=org)
         decision = request.POST["decision"]
         note = request.POST.get("note", "").strip()
+        if decision not in {"APPROVED", "REJECTED", "NEEDS_REUPLOAD"}:
+            return render(
+                request,
+                "org/applications.html",
+                {
+                    "profiles": _application_profiles(org),
+                    "error": "Select a valid application decision.",
+                },
+                status=400,
+            )
         if decision in {"REJECTED", "NEEDS_REUPLOAD"} and not note:
             return render(
                 request,
                 "org/applications.html",
                 {
-                    "profiles": BeneficiaryProfile.objects.filter(organization=org).order_by("-created_at"),
+                    "profiles": _application_profiles(org),
                     "error": "A reason or note is required for this decision.",
                 },
                 status=400,
             )
         previous_status = profile.status
-        profile.status=decision
-        profile.review_note=note
-        profile.reviewed_by=request.user
-        profile.save(update_fields=["status","review_note","reviewed_by","updated_at"])
+        profile.status = decision
+        profile.review_note = note
+        profile.reviewed_by = request.user
+        profile.save(update_fields=["status", "review_note", "reviewed_by", "updated_at"])
         write_audit(
             request,
             "APPLICATION_DECISION",
@@ -193,8 +233,23 @@ def applications(request):
             before={"status": previous_status},
             after={"status": profile.status, "note": note},
         )
+        if previous_status != decision:
+            subject = {
+                "APPROVED": "Your scholarship application was approved",
+                "REJECTED": "Your scholarship application was not approved",
+                "NEEDS_REUPLOAD": "Please update your scholarship application",
+            }[decision]
+            body = {
+                "APPROVED": "Your sponsor approved your scholarship application.",
+                "REJECTED": f"Your sponsor did not approve your application. Reason: {note}",
+                "NEEDS_REUPLOAD": f"Your sponsor requested a document update. Note: {note}",
+            }[decision]
+            notifier = get_notifier()
+            notifier.send_email(profile.user, subject, body)
+            if profile.user.phone:
+                notifier.send_sms(profile.user, body)
         return redirect("applications")
-    return render(request,"org/applications.html",{"profiles":BeneficiaryProfile.objects.filter(organization=org).order_by("-created_at")})
+    return render(request, "org/applications.html", {"profiles": _application_profiles(org)})
 
 
 @login_required
@@ -256,7 +311,10 @@ def platform_kyb(request):
             return render(
                 request,
                 "platform/kyb.html",
-                {"organizations": Organization.objects.filter(kyb_status="SUBMITTED"), "error": "Select a valid decision and provide a rejection note."},
+                {
+                    "organizations": Organization.objects.filter(kyb_status="SUBMITTED"),
+                    "error": "Select a valid decision and provide a rejection note.",
+                },
                 status=400,
             )
         previous_status = org.kyb_status
