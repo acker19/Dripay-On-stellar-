@@ -1,4 +1,5 @@
 import hashlib
+import re
 from tempfile import TemporaryDirectory
 
 from cryptography.fernet import Fernet
@@ -7,10 +8,12 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from apps.accounts.models import User
-from apps.beneficiaries.models import BeneficiaryProfile, EvidenceFile
+from apps.beneficiaries.models import BankAccount, BeneficiaryProfile, EvidenceFile
 from apps.core.models import NotificationLog
 from apps.disbursements.models import Schedule, Tranche
 from apps.organizations.models import Organization, PortalConfig
+from apps.payouts.models import Payout
+from apps.treasury.models import StellarTx
 
 
 class ApplicationTests(TestCase):
@@ -202,3 +205,133 @@ class ApplicationTests(TestCase):
 
         self.client.force_login(owner)
         self.assertEqual(self.client.get(f"/me/tranches/{tranche.id}/").status_code, 200)
+
+
+class DashboardTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            email="dashboard-admin@example.test",
+            password="secret",
+            full_name="Dashboard Admin",
+            role="ORG_ADMIN",
+        )
+        self.org = Organization.objects.create(
+            name="Dashboard Board",
+            slug="dashboard-board",
+            type="SCHOLARSHIP_BOARD",
+            admin=self.admin,
+        )
+        self.user = User.objects.create_user(
+            email="dashboard-student@example.test",
+            password="secret",
+            full_name="Dashboard Student",
+            role="BENEFICIARY",
+        )
+        self.profile = BeneficiaryProfile.objects.create(
+            user=self.user,
+            organization=self.org,
+            legal_name=self.user.full_name,
+        )
+        self.schedule = Schedule.objects.create(
+            organization=self.org,
+            denomination="FIXED_USDT",
+            amount_per_tranche=1,
+            frequency="ONE_TIME",
+            start_at=timezone.now(),
+            created_by=self.admin,
+        )
+        self.client.force_login(self.user)
+
+    def test_dashboard_refresh_and_stat_card_currencies(self):
+        now = timezone.now()
+        Tranche.objects.create(
+            schedule=self.schedule,
+            profile=self.profile,
+            index=0,
+            unlock_at=now,
+            usdt_locked="2.50",
+            status="LOCKED",
+            idempotency_key="dashboard-locked",
+        )
+        Tranche.objects.create(
+            schedule=self.schedule,
+            profile=self.profile,
+            index=1,
+            unlock_at=now,
+            usdt_locked="1.50",
+            ngn_credited="4500.00",
+            status="READY_TO_CLAIM",
+            idempotency_key="dashboard-ready",
+        )
+        release_tx = StellarTx.objects.create(
+            purpose="RELEASE",
+            hash="a" * 64,
+            status="SUBMITTED",
+        )
+        Tranche.objects.create(
+            schedule=self.schedule,
+            profile=self.profile,
+            index=2,
+            unlock_at=now,
+            usdt_locked="2.00",
+            ngn_credited="10000.00",
+            status="CLAIMED_TO_BANK",
+            idempotency_key="dashboard-claimed",
+            release_tx=release_tx,
+        )
+        Payout.objects.create(
+            profile=self.profile,
+            bank_account=BankAccount.objects.create(
+                profile=self.profile,
+                bank_code="001",
+                bank_name="Test Bank",
+                account_number="1234567890",
+                account_name=self.user.full_name,
+            ),
+            amount_ngn="10000.00",
+            status="SUCCESS",
+            idempotency_key="dashboard-payout",
+        )
+
+        response = self.client.get("/me/")
+        html = response.content.decode()
+
+        self.assertContains(response, 'type="button"')
+        self.assertRegex(html, r'<button\b[^>]*hx-get="/me/fragments/tranches/"')
+        self.assertContains(response, 'hx-get="/me/fragments/tranches/"')
+        self.assertContains(response, 'hx-target="#tranche-list"')
+        self.assertContains(response, 'hx-swap="outerHTML"')
+        self.assertContains(response, 'hx-indicator="#tranche-refresh-spinner"')
+        self.assertNotRegex(html, r'<a\b[^>]*href="/me/fragments/tranches/"')
+        self.assertContains(response, 'hx-trigger="every 10s"')
+        self.assertEqual(html.count('id="tranche-list"'), 1)
+        self.assertContains(response, 'href="https://stellar.expert/explorer/testnet/tx/' + "a" * 64 + '"')
+        self.assertContains(response, 'aria-label="Copy hash aaaaaa"')
+
+        expected_cards = (
+            ("Total allocated", "6.00", "USDT"),
+            ("Locked", "2.50", "USDT"),
+            ("Ready to claim", "4500.00", "₦"),
+            ("Paid out", "10000.00", "₦"),
+        )
+        for label, amount, unit in expected_cards:
+            card = re.search(
+                rf'<p class="mt-4 text-sm text-muted">{re.escape(label)}</p>\s*<p[^>]*>(.*?)</p>',
+                html,
+                re.DOTALL,
+            )
+            self.assertIsNotNone(card, label)
+            self.assertIn(amount, card.group(1))
+            self.assertIn(unit, card.group(1))
+
+    def test_non_htmx_tranche_fragment_redirects_to_dashboard(self):
+        response = self.client.get("/me/fragments/tranches/")
+
+        self.assertRedirects(response, "/me/")
+
+    def test_htmx_tranche_fragment_returns_the_polled_container(self):
+        response = self.client.get("/me/fragments/tranches/", HTTP_HX_REQUEST="true")
+
+        self.assertContains(response, '<div id="tranche-list"')
+        self.assertContains(response, 'hx-trigger="every 10s"')
+        self.assertContains(response, 'hx-swap="outerHTML"')

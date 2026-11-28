@@ -1,0 +1,8 @@
+<button type="button" x-data="themeToggle" @click="toggle()" aria-label="Switch to light mode"
+        :aria-label="theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'"
+        :aria-pressed="theme === 'light'"
+        class="icon-btn theme-toggle border border-line/70 bg-card/70 text-ink hover:bg-raised"
+        title="Toggle light and dark themes">
+  <i x-cloak x-show="theme === 'dark'" data-lucide="sun" class="h-4 w-4" aria-hidden="true"></i>
+  <i x-cloak x-show="theme === 'light'" data-lucide="moon" class="h-4 w-4" aria-hidden="true"></i>
+</button>

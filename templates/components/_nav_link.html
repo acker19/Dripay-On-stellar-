@@ -1,7 +1,7 @@
 {# Params: href_name, match, icon, label #}
 <li>
   <a href="{% url href_name %}" {% if match in request.resolver_match.url_name %}aria-current="page"{% endif %}
-     class="group flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm font-medium transition {% if match in request.resolver_match.url_name %}border border-line/80 bg-raised text-ink shadow-lg shadow-black/30{% else %}border border-transparent text-muted hover:bg-raised/50 hover:text-ink{% endif %}">
+     class="group flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm font-medium transition {% if match in request.resolver_match.url_name %}border border-line/80 bg-raised text-ink shadow-nav{% else %}border border-transparent text-muted hover:bg-raised/50 hover:text-ink{% endif %}">
     <i data-lucide="{{ icon }}" class="h-[18px] w-[18px] shrink-0 {% if match in request.resolver_match.url_name %}text-accent{% endif %}" aria-hidden="true"></i>
     <span class="truncate">{{ label }}</span>
   </a>

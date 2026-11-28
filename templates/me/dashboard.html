@@ -17,13 +17,11 @@
 <section aria-label="Funding summary" class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
   {% include "components/_stat_card.html" with icon="wallet" label="Total allocated" value=allocated_total|floatformat:2 unit="USDT" %}
   {% include "components/_stat_card.html" with icon="lock" label="Locked" value=locked_total|floatformat:2 unit="USDT" tone="locked" %}
-  {% include "components/_stat_card.html" with icon="circle-check" label="Ready to claim" value=ready_total|floatformat:2 unit="USDT" tone="success" %}
-  {% include "components/_stat_card.html" with icon="landmark" label="Paid out" value=paid_out_total|floatformat:2 unit="USDT" tone="paid" %}
+  {% include "components/_stat_card.html" with icon="circle-check" label="Ready to claim" value=ready_total|floatformat:2 unit="₦" tone="success" %}
+  {% include "components/_stat_card.html" with icon="landmark" label="Paid out" value=paid_out_total|floatformat:2 unit="₦" tone="paid" %}
 </section>
 <section class="mt-8" aria-labelledby="tranches-heading">
-  <div class="mb-4 flex items-end justify-between gap-3"><div><p class="eyebrow">Award schedule</p><h2 id="tranches-heading" class="mt-1 font-display text-xl font-semibold">Your tranches</h2></div><a href="{% url 'tranche_fragment' %}" class="text-sm font-medium text-accent hover:underline">Refresh</a></div>
-  <div id="tranche-list" hx-get="{% url 'tranche_fragment' %}" hx-trigger="every 10s" hx-swap="outerHTML" aria-live="polite">
-    {% include "fragments/tranche_list.html" %}
-  </div>
+  <div class="mb-4 flex items-end justify-between gap-3"><div><p class="eyebrow">Award schedule</p><h2 id="tranches-heading" class="mt-1 font-display text-xl font-semibold">Your tranches</h2></div><button type="button" class="btn btn-ghost btn-sm" hx-get="{% url 'tranche_fragment' %}" hx-target="#tranche-list" hx-swap="outerHTML" hx-indicator="#tranche-refresh-spinner" hx-disabled-elt="this"><span>Refresh</span><i id="tranche-refresh-spinner" class="htmx-indicator h-3.5 w-3.5 animate-spin" data-lucide="loader-circle" aria-hidden="true"></i></button></div>
+  {% include "fragments/tranche_list.html" %}
 </section>
 {% endblock %}
