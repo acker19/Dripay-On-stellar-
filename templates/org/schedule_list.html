@@ -10,12 +10,12 @@
     <h1 class="text-2xl font-bold sm:text-3xl">Schedules</h1>
     <p class="mt-1 text-sm text-muted">Every payout you have locked on Stellar.</p>
   </div>
-  <a href="{% url 'org_schedule_new' %}" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>New schedule</a>
+  <a href="{% url 'new_schedule' %}" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>New schedule</a>
 </div>
 {% endblock %}
 
 {% block content %}
-{% url 'org_schedule_new' as new_url %}
+{% url 'new_schedule' as new_url %}
 <nav aria-label="Filter schedules" class="mb-5 flex gap-2 overflow-x-auto pb-1">
   {% for key, label, count in tabs %}
   <a href="?status={{ key }}" {% if active_filter == key %}aria-current="page"{% endif %}
@@ -32,11 +32,11 @@
   </li>
   {% for s in schedules %}
   <li>
-    <a href="{% url 'org_schedule_detail' s.id %}" class="card block px-5 py-4 transition hover:border-accent/50 hover:bg-raised/40 lg:grid lg:grid-cols-[1.6fr_1fr_.7fr_1fr_1.3fr_auto] lg:items-center lg:gap-4">
+    <a href="{% url 'schedule_detail' s.id %}" class="card block px-5 py-4 transition hover:border-accent/50 hover:bg-raised/40 lg:grid lg:grid-cols-[1.6fr_1fr_.7fr_1fr_1.3fr_auto] lg:items-center lg:gap-4">
       <div class="flex items-start justify-between gap-3 lg:block">
         <div class="min-w-0">
           <p class="truncate font-medium">{{ s.note|default:"Untitled schedule" }}</p>
-          <p class="text-xs text-muted">Created {{ s.created_wat }}</p>
+          <p class="text-xs text-muted">Created {{ s.created_at|date:"d M Y" }}</p>
         </div>
         <span class="lg:hidden">{% include "components/_status_pill.html" with status=s.status %}</span>
       </div>

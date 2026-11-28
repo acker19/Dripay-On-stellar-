@@ -11,7 +11,7 @@
       <li class="flex items-center gap-3 text-accent"><i data-lucide="loader-2" class="h-4 w-4 animate-spin" aria-hidden="true"></i>Creating claimable balances</li>
       <li class="flex items-center gap-3 text-muted"><i data-lucide="circle" class="h-4 w-4" aria-hidden="true"></i>Notifying beneficiaries</li>
     </ul>
-    <a href="{% url 'org_schedule_detail' schedule_id %}" class="btn btn-primary mt-8">View schedule<i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i></a>
+    <a href="{% url 'schedule_detail' schedule_id %}" class="btn btn-primary mt-8">View schedule<i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i></a>
   </section>
   {% else %}
   <p class="eyebrow">Step 4 of 4</p>
@@ -39,9 +39,9 @@
     <p class="mt-6 flex items-start gap-2 rounded-2xl bg-black/20 px-4 py-3 text-xs text-muted"><i data-lucide="shield-check" class="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true"></i>Funds are locked on Stellar and release automatically at the unlock time. Network fees are sponsored by Dripay.</p>
   </section>
 
-  <form hx-post="{% url 'org_wizard_confirm' %}" hx-target="#wizard-body" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]" class="mt-6 flex flex-wrap items-center justify-between gap-3">
+  <form href="#" data-todo="org_wizard_confirm" hx-target="#wizard-body" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]" class="mt-6 flex flex-wrap items-center justify-between gap-3">
     {% csrf_token %}
-    <button type="button" class="btn btn-ghost" hx-get="{% url 'org_wizard_step' 3 %}" hx-target="#wizard-body" hx-swap="innerHTML"><i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>Back</button>
+    <button type="button" class="btn btn-ghost" href="#" data-todo="org_wizard_step" hx-target="#wizard-body" hx-swap="innerHTML"><i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>Back</button>
     <button type="submit" class="btn btn-primary min-w-48" {% if summary.insufficient %}disabled aria-disabled="true"{% endif %}>
       <span class="not-loading inline-flex items-center gap-2"><i data-lucide="lock" class="h-4 w-4" aria-hidden="true"></i>Confirm and lock</span>
       <span class="is-loading-only items-center gap-2"><i data-lucide="loader-2" class="h-4 w-4 animate-spin" aria-hidden="true"></i>Locking…</span>

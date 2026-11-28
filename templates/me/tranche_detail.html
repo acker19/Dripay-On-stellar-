@@ -1,6 +1,6 @@
 {% extends "base_app.html" %}
 {% block breadcrumb %}Tranche details{% endblock %}
-{% block page_header %}<div class="mb-6"><a href="{% url 'ben_dashboard' %}" class="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"><i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>Back to funding</a><p class="eyebrow">{{ tranche.sponsor_name|default:'Northstar Education Fund' }}</p><h1 class="mt-1 text-2xl font-semibold">{{ tranche.label|default:'Tuition · Tranche 2' }}</h1></div>{% endblock %}
+{% block page_header %}<div class="mb-6"><a href="{% url 'me_dashboard' %}" class="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"><i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>Back to funding</a><p class="eyebrow">{{ tranche.sponsor_name|default:'Northstar Education Fund' }}</p><h1 class="mt-1 text-2xl font-semibold">{{ tranche.label|default:'Tuition · Tranche 2' }}</h1></div>{% endblock %}
 {% block content %}
 {# BACKEND: load this tranche only after checking that the authenticated beneficiary owns it. #}
 <div class="grid gap-4 lg:grid-cols-[1.4fr_1fr]">

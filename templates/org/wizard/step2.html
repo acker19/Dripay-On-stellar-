@@ -1,6 +1,6 @@
 {% load l10n %}{% if is_partial %}{% include "org/wizard/_stepper.html" with oob=True %}{% endif %}
 {# BACKEND: draft (mode ONE_TIME|RECURRING, denom NGN_EQUIV|FIXED_USDT, amount, start_at "YYYY-MM-DDTHH:MM" in WAT, frequency, cycles, note), selected_count, min_start_at, demo_mode #}
-<form hx-post="{% url 'org_wizard_step' 2 %}" hx-target="#wizard-body" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]"
+<form href="#" data-todo="org_wizard_step" hx-target="#wizard-body" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]"
       x-data="wizStep2({ mode: '{{ draft.mode|default:'ONE_TIME' }}', denom: '{{ draft.denom|default:'NGN_EQUIV' }}', amount: '{{ draft.amount|unlocalize|default:'' }}', cycles: {{ draft.cycles|default:3|unlocalize }}, count: {{ selected_count|default:0 }} })"
       class="card animate-fade-up">
   {% csrf_token %}
@@ -88,7 +88,7 @@
   </div>
 
   <div class="flex items-center justify-between gap-3 border-t border-line/70 p-5 sm:p-6">
-    <button type="button" class="btn btn-ghost" hx-get="{% url 'org_wizard_step' 1 %}" hx-target="#wizard-body" hx-swap="innerHTML"><i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>Back</button>
+    <button type="button" class="btn btn-ghost" href="#" data-todo="org_wizard_step" hx-target="#wizard-body" hx-swap="innerHTML"><i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>Back</button>
     <button type="submit" class="btn btn-primary" :disabled="!(Number(amount) > 0)">
       <span class="not-loading inline-flex items-center gap-2">Review<i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i></span>
       <span class="is-loading-only items-center gap-2"><i data-lucide="loader-2" class="h-4 w-4 animate-spin" aria-hidden="true"></i>Calculating…</span>

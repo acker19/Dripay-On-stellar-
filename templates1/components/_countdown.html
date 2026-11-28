@@ -1,2 +1,0 @@
-{# Params: unlock_iso (ISO-8601 with offset), initial? (server-rendered text shown before JS runs, e.g. "12d 04:15:09"). Format: 12d 04:15:09 #}
-<span x-data="countdown('{{ unlock_iso }}')" x-text="text" class="tabular font-mono" role="timer" aria-live="off">{{ initial|default:"--d --:--:--" }}</span>

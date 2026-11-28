@@ -1,9 +1,0 @@
-{# Params: model (Alpine boolean in parent x-data, e.g. "fields.matric"), name, label, hint?, locked? #}
-<div class="flex items-center justify-between gap-4">
-  <div class="min-w-0">
-    <p id="sw-{{ name }}" class="text-sm font-medium">{{ label }}{% if locked %} <i data-lucide="lock" class="ml-1 inline h-3.5 w-3.5 text-muted" aria-hidden="true"></i>{% endif %}</p>
-    {% if hint %}<p class="text-xs text-muted">{{ hint }}</p>{% endif %}
-  </div>
-  <button type="button" role="switch" class="switch" aria-labelledby="sw-{{ name }}" :aria-checked="{{ model }}.toString()" {% if locked %}disabled aria-checked="true"{% else %}@click="{{ model }} = !{{ model }}"{% endif %}></button>
-  <input type="checkbox" class="sr-only" tabindex="-1" aria-hidden="true" name="{{ name }}" :checked="{{ model }}">
-</div>
