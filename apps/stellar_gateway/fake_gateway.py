@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from django.conf import settings
 
+from apps.stellar_gateway.base import StellarGatewayError, lock_batch_idempotency_key
 from apps.treasury.models import StellarTx
 
 
@@ -45,10 +46,10 @@ class FakeGateway:
         )
 
     def lock_tranches(self, treasury_wallet, tranches, grace_s):
-        batch_key = (
-            "lock:"
-            + hashlib.sha256("|".join(sorted(tranche.idempotency_key for tranche in tranches)).encode()).hexdigest()
-        )
+        batch_key = lock_batch_idempotency_key(tranches)
+        existing = StellarTx.objects.filter(idempotency_key=batch_key, status="SUCCESS").exists()
+        if not existing and any(tranche.balance_id for tranche in tranches):
+            raise StellarGatewayError("A claimable balance needs manual review and will not be locked twice.")
         tx = self._tx(
             "LOCK_BATCH",
             batch_key,
@@ -57,6 +58,12 @@ class FakeGateway:
         for t in tranches:
             balances[str(t.id)] = f"cb-{tx.hash}-{t.index}"
         return tx, balances
+
+    def has_successful_lock(self, tranches):
+        return StellarTx.objects.filter(
+            idempotency_key=lock_batch_idempotency_key(tranches),
+            status="SUCCESS",
+        ).exists()
 
     def claim_and_convert(
         self,

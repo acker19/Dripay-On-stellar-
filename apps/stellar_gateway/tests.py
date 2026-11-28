@@ -1,3 +1,4 @@
+import hashlib
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import Mock, patch
@@ -145,6 +146,7 @@ class HorizonGatewayTests(TestCase):
         first = Mock(
             id=uuid4(),
             idempotency_key="first",
+            balance_id="",
             unlock_at=timezone.now() + timedelta(minutes=1),
             usdt_locked=Decimal(10),
             profile=Mock(wallet=Mock(public_key=Keypair.random().public_key)),
@@ -152,6 +154,7 @@ class HorizonGatewayTests(TestCase):
         second = Mock(
             id=uuid4(),
             idempotency_key="second",
+            balance_id="",
             unlock_at=timezone.now() + timedelta(minutes=2),
             usdt_locked=Decimal(10),
             profile=Mock(wallet=Mock(public_key=Keypair.random().public_key)),
@@ -199,6 +202,41 @@ class HorizonGatewayTests(TestCase):
         request.limit.assert_called_with(200)
         request.cursor.assert_called_once_with("3")
         sleep.assert_called_once_with(1)
+
+    def test_existing_successful_lock_is_recovered_after_unlock_time(self):
+        idempotency_key = "expired-lock"
+        batch_key = "lock:" + hashlib.sha256(idempotency_key.encode()).hexdigest()
+        tx = StellarTx.objects.create(
+            purpose="LOCK_BATCH",
+            hash="c" * 64,
+            idempotency_key=batch_key,
+            status="SUCCESS",
+        )
+        request = Mock()
+        request.limit.return_value = request
+        request.call.return_value = {
+            "_embedded": {
+                "records": [
+                    {"type": "claimable_balance_created", "balance_id": "recovered-balance", "paging_token": "1"}
+                ]
+            }
+        }
+        gateway = HorizonGateway.__new__(HorizonGateway)
+        gateway.server = Mock()
+        gateway.server.effects.return_value.for_transaction.return_value = request
+        tranche = Mock(id=uuid4(), idempotency_key=idempotency_key)
+        treasury_wallet = Mock()
+
+        with (
+            patch.object(gateway, "_wallet_keypair") as wallet_keypair,
+            patch.object(gateway, "_submit") as submit,
+        ):
+            result_tx, balance_ids = gateway.lock_tranches(treasury_wallet, [tranche], 3600)
+
+        self.assertEqual(result_tx, tx)
+        self.assertEqual(balance_ids, {str(tranche.id): "recovered-balance"})
+        wallet_keypair.assert_not_called()
+        submit.assert_not_called()
 
 
 class BootstrapStellarTests(SimpleTestCase):

@@ -22,7 +22,7 @@ from stellar_sdk.exceptions import BaseHorizonError, NotFoundError
 from stellar_sdk.memo import HashMemo
 
 from apps.core.money import to_stellar_amount
-from apps.stellar_gateway.base import StellarGatewayError
+from apps.stellar_gateway.base import StellarGatewayError, lock_batch_idempotency_key
 from apps.treasury.models import StellarTx
 from apps.wallets.key_vault import LocalFernetVault
 
@@ -287,28 +287,30 @@ class HorizonGateway:
             raise ValueError("A lock batch must contain between 1 and 50 tranches.")
         from stellar_sdk import CreateClaimableBalance
 
-        owner = self._wallet_keypair(treasury_wallet)
-        operations = []
-        keys = []
-        for tranche in tranches:
-            unlock_ts = int(tranche.unlock_at.timestamp())
-            claimants = self.build_claimants(
-                tranche.profile.wallet.public_key,
-                treasury_wallet.public_key,
-                unlock_ts,
-                grace_s,
-            )
-            operations.append(
-                CreateClaimableBalance(
-                    asset=self.asset,
-                    amount=to_stellar_amount(Decimal(tranche.usdt_locked)),
-                    claimants=claimants,
-                    source=owner.public_key,
+        batch_key = lock_batch_idempotency_key(tranches)
+        tx = StellarTx.objects.filter(idempotency_key=batch_key, status="SUCCESS").first()
+        if not tx:
+            if any(tranche.balance_id for tranche in tranches):
+                raise StellarGatewayError("A claimable balance needs manual review and will not be locked twice.")
+            owner = self._wallet_keypair(treasury_wallet)
+            operations = []
+            for tranche in tranches:
+                unlock_ts = int(tranche.unlock_at.timestamp())
+                claimants = self.build_claimants(
+                    tranche.profile.wallet.public_key,
+                    treasury_wallet.public_key,
+                    unlock_ts,
+                    grace_s,
                 )
-            )
-            keys.append(tranche.idempotency_key)
-        batch_key = "lock:" + hashlib.sha256("|".join(sorted(keys)).encode()).hexdigest()
-        tx = self._submit(owner, "LOCK_BATCH", operations, batch_key)
+                operations.append(
+                    CreateClaimableBalance(
+                        asset=self.asset,
+                        amount=to_stellar_amount(Decimal(tranche.usdt_locked)),
+                        claimants=claimants,
+                        source=owner.public_key,
+                    )
+                )
+            tx = self._submit(owner, "LOCK_BATCH", operations, batch_key)
         created = []
         for attempt in range(10):
             effects_request = self.server.effects().for_transaction(tx.hash).limit(200)
@@ -342,6 +344,12 @@ class HorizonGateway:
             if balance_id:
                 balance_ids[str(tranche.id)] = balance_id
         return tx, balance_ids
+
+    def has_successful_lock(self, tranches):
+        return StellarTx.objects.filter(
+            idempotency_key=lock_batch_idempotency_key(tranches),
+            status="SUCCESS",
+        ).exists()
 
     def claim_and_convert(
         self,

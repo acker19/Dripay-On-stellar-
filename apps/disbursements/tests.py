@@ -260,6 +260,45 @@ class ScheduleCreationTests(TestCase):
         self.assertEqual(Tranche.objects.filter(schedule=schedule, status="LOCKED").count(), 51)
         self.assertEqual(LedgerEntry.objects.filter(kind="LOCK", ref_type="Tranche").count(), 51)
 
+    @override_settings(DEMO_MODE=True)
+    @patch("apps.disbursements.services.get_gateway")
+    def test_pending_lock_recovers_existing_balance_without_relocking(self, get_gateway):
+        schedule = Schedule.objects.create(
+            organization=self.organization,
+            mode="ONE_TIME",
+            denomination="FIXED_USDT",
+            amount_per_tranche=Decimal(1),
+            frequency="ONE_TIME",
+            start_at=timezone.now() + timedelta(minutes=2),
+            cycles=1,
+            status="PARTIAL",
+            created_by=self.admin,
+        )
+        tranche = Tranche.objects.create(
+            schedule=schedule,
+            profile=self.profile,
+            index=0,
+            unlock_at=schedule.start_at,
+            usdt_locked=Decimal(1),
+            idempotency_key=f"{schedule.id}:{self.profile.id}:0",
+        )
+        gateway = FakeGateway()
+        tx, balance_ids = gateway.lock_tranches(self.organization.treasury_wallet, [tranche], 3600)
+        tranche.balance_id = balance_ids[str(tranche.id)]
+        tranche.save(update_fields=["balance_id"])
+        get_gateway.return_value = gateway
+
+        success, _ = lock_pending_tranches(schedule)
+
+        tranche.refresh_from_db()
+        self.assertTrue(success)
+        self.assertEqual(tranche.status, "LOCKED")
+        self.assertEqual(tranche.lock_tx, tx)
+        self.assertEqual(
+            LedgerEntry.objects.filter(kind="LOCK", ref_id=str(tranche.id)).count(),
+            1,
+        )
+
 
 class KeeperReleaseTests(TestCase):
     def setUp(self):

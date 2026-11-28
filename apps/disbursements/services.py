@@ -46,37 +46,25 @@ def _post_lock_entries(organization, tranches, tx):
 def lock_pending_tranches(schedule, request=None):
     organization = schedule.organization
     gateway = get_gateway()
-    balance = _available_usdt(organization)
     pending = list(
-        Tranche.objects.filter(schedule=schedule, status="PENDING_LOCK", balance_id="")
+        Tranche.objects.filter(schedule=schedule, status="PENDING_LOCK")
         .select_related("profile", "profile__wallet")
         .order_by("index", "profile_id")
     )
-    has_unverifiable_lock = (
-        Tranche.objects.filter(
-            schedule=schedule,
-            status="PENDING_LOCK",
-        )
-        .exclude(balance_id="")
-        .exists()
-    )
-    if has_unverifiable_lock:
-        schedule.status = "PARTIAL"
-        schedule.save(update_fields=["status", "updated_at"])
-        return False, "A claimable balance needs manual review and will not be locked twice."
-    total_required = sum((tranche.usdt_locked for tranche in pending), Decimal(0))
-    if balance < total_required:
-        schedule.status = "FAILED"
-        schedule.save(update_fields=["status", "updated_at"])
-        return False, "Treasury USDT balance is too low to lock this schedule."
-    reserve_required = Decimal(len(pending))
-    xlm_balance = gateway.get_balances(organization.treasury_wallet.public_key).get("XLM", Decimal(0))
-    if xlm_balance < reserve_required:
-        schedule.status = "FAILED"
-        schedule.save(update_fields=["status", "updated_at"])
-        return False, "Treasury XLM balance is too low for the claimable-balance reserve."
     for offset in range(0, len(pending), 50):
         batch = pending[offset : offset + 50]
+        if not gateway.has_successful_lock(batch) and not any(tranche.balance_id for tranche in batch):
+            total_required = sum((tranche.usdt_locked for tranche in batch), Decimal(0))
+            if _available_usdt(organization) < total_required:
+                schedule.status = "FAILED"
+                schedule.save(update_fields=["status", "updated_at"])
+                return False, "Treasury USDT balance is too low to lock this schedule."
+            reserve_required = Decimal(len(batch))
+            xlm_balance = gateway.get_balances(organization.treasury_wallet.public_key).get("XLM", Decimal(0))
+            if xlm_balance < reserve_required:
+                schedule.status = "FAILED"
+                schedule.save(update_fields=["status", "updated_at"])
+                return False, "Treasury XLM balance is too low for the claimable-balance reserve."
         try:
             tx, balance_ids = gateway.lock_tranches(
                 organization.treasury_wallet,
