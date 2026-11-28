@@ -206,3 +206,56 @@ def test_demo_walkthrough_end_to_end():
     payout = Payout.objects.get(profile=profile)
     assert payout.status in ("PROCESSING", "PAID")
     assert c_stud.get(f"/me/payouts/{payout.id}/receipt/").status_code in (200, 404)
+
+
+@pytest.mark.django_db
+@override_settings(DEMO_MODE=True, DEBUG=True)
+def test_seed_demo_smoke_all_roles():
+    from django.core.management import call_command
+
+    call_command("seed_demo")
+    bad_strings = [b"NoReverseMatch", b"{# BACKEND", b"Adaeze", b"Okonkwo", b"northstar"]
+
+    def _check(client, paths):
+        for path in paths:
+            resp = client.get(path)
+            assert resp.status_code in (200, 302), f"{path} returned {resp.status_code}"
+            if resp.status_code == 200:
+                for bad in bad_strings:
+                    assert bad.lower() not in resp.content.lower(), f"{bad!r} found in {path}"
+
+    # Anonymous / public + 404
+    c_anon = Client()
+    _check(c_anon, ["/", "/login/", "/signup/org/"])
+    assert c_anon.get("/nonexistent-404-page/").status_code == 404
+
+    # PLATFORM_ADMIN
+    c_plat = Client()
+    assert c_plat.login(username="platform@dripay.demo", password="Dripay123!")
+    _check(c_plat, ["/platform/kyb/", "/platform/orgs/", "/platform/health/", "/platform/demo/", "/dev/outbox/"])
+
+    # ORG_ADMIN
+    c_org = Client()
+    assert c_org.login(username="org@dripay.demo", password="Dripay123!")
+    _check(
+        c_org,
+        [
+            "/org/",
+            "/org/vault/",
+            "/org/ledger/",
+            "/org/beneficiaries/",
+            "/org/applications/",
+            "/org/schedules/",
+            "/org/schedules/new/",
+            "/org/kyb/",
+            "/org/portal/",
+        ],
+    )
+
+    # BENEFICIARY
+    c_stud = Client()
+    assert c_stud.login(username="student1@dripay.demo", password="Dripay123!")
+    _check(
+        c_stud,
+        ["/me/", "/me/fragments/tranches/", "/me/claim/", "/me/bank/", "/me/payouts/", "/me/notifications/"],
+    )
